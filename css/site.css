@@ -8,6 +8,7 @@
   --bg:#3a1424;--bg2:#14060d;--ink:#f8efec;--soft:#d3bcc2;
   --card:#30111e;--glass:#321320eb;--line:#5c3443;--field:#1f0a13;
   --copper:#e6a98a;--mark:#eeb79b;--bad:#ffb4a6;--shadow:#0007;
+  --heart:#ff8a76;
   --cta:linear-gradient(120deg,#1f6b4c,#0f4430);
   --ease:cubic-bezier(.65,0,.35,1);
   --title:Marcellus,Georgia,serif;
@@ -17,7 +18,7 @@
   color-scheme:light;
   --bg:#fffaf7;--bg2:#ecdcd8;--ink:#2e1019;--soft:#6d4f5a;
   --card:#ffffff;--glass:#fffffff0;--line:#dfc9c5;--field:#fffaf7;
-  --copper:#a35a3a;--mark:#8a4527;--bad:#a11d2b;--shadow:#2e10191f;
+  --copper:#a35a3a;--heart:#b3273a;--mark:#8a4527;--bad:#a11d2b;--shadow:#2e10191f;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -114,7 +115,7 @@ body:not(.at-home) #tools,.free #tools,.loading #tools{opacity:0;visibility:hidd
 #share-ink{background:var(--cta);color:#fff}
 .writing #writebar{visibility:visible;opacity:1}
 .writing #home{cursor:crosshair}
-.flat #tools #write,.flat #storm,.flat #sub,.flat #hint{display:none}
+.flat #tools #write,.flat #storm,.flat #candle,.flat #sub,.flat #hint{display:none}
 #tag{position:fixed;z-index:8;left:16px;right:16px;bottom:calc(30px + var(--bottom));margin:auto;width:fit-content;max-width:calc(100vw - 32px);padding-block:10px 7px;line-height:1.300;visibility:hidden;opacity:0;transform:translateY(16px);color:var(--ink)}
 body:not(.free) #tag{bottom:auto;top:calc(78px + var(--top))}
 
@@ -158,14 +159,20 @@ input:not([type=radio]):focus,textarea:focus{outline:0;box-shadow:inset 0 0 0 2p
 #deck{position:relative;grid-row:3;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
 #deck::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;height:100%;padding:8px 16px;display:grid;align-items:center;justify-items:center;scroll-snap-align:center;scroll-snap-stop:always}
-.card{position:relative;display:flex;flex-direction:column;width:100%;max-width:520px;min-height:min(400px,100%);max-height:100%;overflow-y:auto;padding:26px 24px 22px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 14px 40px var(--shadow);overflow-wrap:anywhere}
+.card{position:relative;display:flex;flex-direction:column;width:100%;max-width:520px;min-height:min(400px,100%);max-height:100%;overflow-y:auto;padding:26px 24px 22px;border-radius:16px;background:var(--card);overflow-wrap:anywhere}
 .card p{margin:0}
 .card .for{color:var(--mark);font-weight:500}
 .card .words{margin:auto 0;padding:22px 0;white-space:pre-line;font:400 24px/1.420 Marcellus,Hind,"Noto Sans Devanagari",serif}
 .card .words.short{font-size:31px;line-height:1.320}
 .card .by{padding-top:14px;border-top:1px solid var(--line);font-weight:600;font-size:19px;line-height:1.300}
 .card .when{color:var(--soft);font-size:15px}
-.del{align-self:flex-start;min-height:44px;margin:4px 0 -12px;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+.acts{display:flex;align-items:center;gap:6px;margin:8px -8px -12px}
+.acts button{min-height:46px;padding:3px 8px 0;font-size:16px;color:var(--soft)}
+.acts .text{text-decoration:underline;text-underline-offset:3px}.acts .last{margin-left:auto}
+.heart{display:flex;align-items:center;gap:7px;min-width:46px;font-weight:600;font-variant-numeric:tabular-nums}.heart svg{width:27px;height:27px;margin-top:-3px;stroke-width:1.600;transition:fill .4s var(--ease),stroke .4s var(--ease)}
+.heart.on{color:var(--heart)}.heart.on svg{fill:currentColor;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--heart) 65%,#0000))}.heart:disabled{cursor:default}
+/* A loved wish glows warmer with each heart */
+.card{--love:0;--beat:0;box-shadow:inset 0 0 0 1.500px color-mix(in srgb,var(--heart) calc(var(--love)*75%),var(--line)),inset 0 0 calc(70px*var(--love) + 70px*var(--beat)) color-mix(in srgb,var(--heart) calc(var(--love)*24% + var(--beat)*40%),#0000),0 14px 40px var(--shadow)}
 /* A wish for you: wine paper, satin ribbon and a copper seal */
 .wrapped .card{visibility:hidden}
 .slide{position:relative}
@@ -185,18 +192,39 @@ input:not([type=radio]):focus,textarea:focus{outline:0;box-shadow:inset 0 0 0 2p
 .gift .note small{display:block;font:400 15px/1.400 Hind,sans-serif;color:#6d4f5a}
 .list .slide.wrapped{display:grid}.list .gift{height:220px;max-width:none}.list .wrapped .card{max-height:220px;overflow:hidden}
 #deckbar{grid-row:4;display:flex;gap:10px;padding:10px 16px 0;width:100%;max-width:552px;margin:auto}
-#mode{margin-right:auto}
+#to-lanterns{margin-right:auto}
 .list #deck{display:block;overflow:hidden auto;scroll-snap-type:none;padding:8px 16px 20px;-webkit-overflow-scrolling:touch}
 .list .slide{display:block;height:auto;padding:0;max-width:640px;margin:0 auto 12px}
-.list .card{max-width:none;min-height:0;max-height:none;padding:18px 18px 14px;box-shadow:inset 0 0 0 1px var(--line)}
+.list .card{max-width:none;min-height:0;max-height:none;padding:18px 18px 14px}
 .list .card .words,.list .card .words.short{padding:8px 0 14px;font-size:20px;line-height:1.450}
 #empty{grid-row:3;align-self:center;justify-self:center;width:min(100% - 32px,440px);text-align:center}
 #empty h2{margin:0;font:400 30px/1.250 var(--title);overflow-wrap:anywhere}#empty p{margin:8px 0 0;color:var(--soft)}
 #fresh{position:absolute;left:0;right:0;margin:auto;width:fit-content;bottom:calc(86px + var(--bottom));background:var(--cta);color:#fff}
 
+/* Candlelight */
+.candle #theme{visibility:hidden}
+#candlebar{position:fixed;z-index:8;left:24px;right:24px;top:calc(92px + var(--top));margin:0;text-align:center;font:400 21px/1.400 var(--title);color:#f6d9c4;text-shadow:0 0 14px #000;visibility:hidden;opacity:0;pointer-events:none}
+.candle #home{cursor:pointer}
+
+/* Wish lanterns, always at night */
+#sky::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity 1.100s var(--ease);background:radial-gradient(ellipse 120% 46% at 50% 108%,#a8492e99,#5e1f3355 45%,#0000 75%),linear-gradient(#0a0612,#1b0b1c 48%,#3b1428)}
+.sky #sky::after,.candle #sky::after{opacity:1}.candle #sky::after{background:#12060c}.sky #theme{visibility:hidden}
+#lanterns{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .8s var(--ease)}.sky #lanterns{opacity:1}
+#far,#near{position:absolute;inset:0}#far i,.lantern{position:absolute;left:0;top:0;aspect-ratio:232/300;will-change:transform}
+#far i,.lantern i{background:var(--paper) center/100% 100% no-repeat}
+.lantern{touch-action:none;border-radius:40%;color:#48100f}.lantern i{position:absolute;inset:0}
+.lantern span{position:absolute;inset:24% 17% 30%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.100}
+.lantern small{font-size:14px}.lantern b{max-width:100%;font:400 var(--n,20px)/1.120 var(--title);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:break-word}
+#lan-top{position:absolute;inset:0 0 auto;padding:calc(20px + var(--top)) 76px 34px 20px;color:#f8efec;pointer-events:none;background:linear-gradient(#0a0612e6 45%,#0a061200)}
+#lan-top h2{margin:0;font:400 27px/1.250 var(--title)}#lan-top p{margin:0;color:#dcc6cc}
+#lan-bar{position:absolute;left:16px;right:16px;bottom:calc(20px + var(--bottom));display:flex;justify-content:center;gap:10px}#lan-wish{background:var(--cta);color:#fff}
+#open-lantern{padding:0 0 16px;background:none;box-shadow:none;overflow:visible auto}#open-lantern .card{min-height:300px;max-height:calc(100dvh - 130px)}
+#pic{text-align:center}#pic h2{padding:0 44px}#pic-view{display:block;height:min(52vh,560px);width:auto;max-width:100%;aspect-ratio:9/16;margin:14px auto 0;border-radius:14px;background:#2b0f1d;box-shadow:0 8px 26px var(--shadow)}
+#pic .wide{color:var(--ink)}#pic .pill{box-shadow:inset 0 0 0 1px var(--line)}
+
 /* iPhone install steps */
 dialog{width:min(100vw - 32px,420px);padding:24px 22px;border:0;border-radius:16px;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 18px 50px #0009}
-dialog::backdrop{background:#0009}
+dialog::backdrop{background:#0009;overflow:hidden;overscroll-behavior:contain}dialog:modal{overscroll-behavior:contain}
 dialog{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto}
 dialog p{margin:10px 0 0}dialog .soft{font-size:15px;line-height:1.450;color:var(--soft)}
 #goals h2{padding-right:52px}
@@ -233,6 +261,7 @@ dialog h2{margin:0;font:400 27px/1.250 var(--title)}dialog ol{padding-left:22px}
   .go:not(.main) .ico{width:26px;height:26px}.go:not(.main) b{font-size:17px;line-height:1.200}.go:not(.main) small{display:none}
   .go{min-height:62px}
 }
+@media(max-width:359px){#tools{gap:4px}#tools .round{width:44px;height:44px}#deckbar{gap:6px}#deckbar .pill{padding-inline:14px}}
 @media(max-width:380px){.goal{padding-inline:16px}.goal .now{font-size:14px;gap:8px}.goal b{font-size:15px}}
 /* Short, wide screens: a phone on its side */
 @media(max-height:560px) and (orientation:landscape){

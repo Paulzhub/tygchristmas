@@ -49,15 +49,16 @@ $('theme').onclick = async () => {
 
 /* ---------- pages ---------- */
 let view = 'home', tl = null, opener = null, ready = false;
-const el = { home: $('home'), wish: $('wish'), wishes: $('wishes') };
+const el = { home: $('home'), wish: $('wish'), wishes: $('wishes'), lanterns: $('lanterns') };
 const parts = {
   home: () => [...document.querySelectorAll('.intro,.goal,.go')],
   wish: () => [$('panel')],
   wishes: () => [$('find'), $('tell'), $('deck'), $('empty'), $('deckbar')],
+  lanterns: () => [$('lan-top'), $('lan-bar')],
 };
 const hooks = {};
 const run = (k, ...a) => hooks[k]?.forEach(f => f(...a));
-for (const k of ['open', 'settle', 'frame', 'bauble', 'zoomed-out', 'mode', 'ink', 'count', 'secret']) hooks[k] = [];
+for (const k of ['open', 'settle', 'frame', 'bauble', 'zoomed-out', 'mode', 'ink', 'count', 'secret', 'candle']) hooks[k] = [];
 const slotRect = () => $('slot').getBoundingClientRect();
 /* Where the form sits when no animation is moving it, kept inside the screen for the dust */
 function formRest() {
@@ -90,7 +91,7 @@ function open(name, from) {
   // arrive
   tl.set(el[b], { visibility: 'visible' }, at);
   if (b === 'home') tl.fromTo(now, { y: 46, opacity: 0, scale: 1 }, { y: 0, opacity: 1, duration: D(.8), stagger: D(.08) }, at);
-  else if (b === 'wishes') tl.fromTo(now, { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: D(.95), stagger: D(.1), ease: 'power3.inOut', clearProps: 'transform,opacity' }, at);
+  else if (b !== 'wish') tl.fromTo(now, { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: D(.95), stagger: D(.1), ease: 'power3.inOut', clearProps: 'transform,opacity' }, at);
   else {                                               // the form grows out of the button that was tapped
     const g = from?.getBoundingClientRect(), p = formRest();
     tl.fromTo(now, { y: g ? g.top + g.height / 2 - (p.top + p.bottom) / 2 : 80, scale: .7, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: D(.95), ease: 'power3.inOut', clearProps: 'transform,opacity' }, at - D(.15));

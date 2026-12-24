@@ -18,7 +18,7 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 4. **Deploy > New deployment > Web app**. Execute as: **Me**. Who has access: **Anyone**. Press **Deploy**.
 5. Put the web app URL in `sheetUrl` in `js/config.js`.
 
-People can delete their own wish from the phone that sent it: each wish carries a secret key, kept on that phone and in the sheet's Key column. To remove any wish yourself, delete its row in the sheet. It leaves the site within about a minute. After changing the script, use **Deploy > Manage deployments > Edit > New version**, so the URL stays the same.
+People can delete their own wish from the phone that sent it: each wish carries a secret key, kept on that phone and in the sheet's Key column. To remove any wish yourself, delete its row in the sheet. It leaves the site within about a minute. Hearts are counted in the Hearts column. The heart buttons stay hidden until the sheet runs a script that has them. After changing the script, use **Deploy > Manage deployments > Edit > New version**, so the URL stays the same.
 
 ## Files
 
@@ -34,6 +34,9 @@ People can delete their own wish from the phone that sent it: each wish carries 
 | `js/config.js` | the sheet's address, and the golden bauble's message |
 | `js/goals.js` | shared goals, Christmas countdown, snowstorm and golden bauble |
 | `js/ink.js` | saving or sharing a finger-written name |
+| `js/card.js` | sharing a wish as a picture |
+| `js/candle.js` | candlelight mode |
+| `js/lanterns.js` | the sky of wish lanterns |
 | `js/tour.js` | the walkthrough on a first visit |
 | `google-sheet/Code.gs` | the script that runs in the Google Sheet |
 | `js/install.js`, `sw.js` | installing to a phone, and opening offline |

@@ -2,6 +2,7 @@
    They live in a Google Sheet, reached through the script in google-sheet/Code.gs.
    Each wish is sent with a secret key that stays on this phone and in the private sheet. Only the key can delete it.
    `can` says that the sheet holds a key for the wish; older wishes, and an older script, have none.
+   `hearts` is how many people loved it, or null while the sheet runs a script from before hearts.
    On localhost with no address set, they are kept in this browser so the site can be tried out. */
 {
 const URL_ = window.TYG.sheetUrl, KEEP = 'tyg-wishes';
@@ -20,9 +21,10 @@ async function call(body) {
     return d;
   } finally { clearTimeout(t); }
 }
-const tidy = d => ({ id: String(d.id), from: String(d.from ?? ''), to: String(d.to ?? ''), text: String(d.text ?? ''), at: +d.at || 0, can: d.can === true });
+const tidy = d => ({ id: String(d.id), from: String(d.from ?? ''), to: String(d.to ?? ''), text: String(d.text ?? ''), at: +d.at || 0, can: d.can === true, hearts: Number.isFinite(d.hearts) ? d.hearts : null });
 const MINE = 'tyg-mine', keys = () => get(MINE) || {};
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+const LOVED = 'tyg-loved', loved = () => get(LOVED) || {};   // wish id: { k: this phone's key for its heart, on }
 const gone = new Set();                               // deleted here, in case the sheet still sends an old list
 
 window.Store = {
@@ -41,10 +43,21 @@ window.Store = {
     const mine = keys(), key = mine[id] ??= newKey();
     set(MINE, mine);                                   // kept before sending, in case the answer gets lost on the way
     if (trial) {
-      const w = { id, from, to, text, at: Date.now(), can: true };
+      const w = { id, from, to, text, at: Date.now(), can: true, hearts: 0 };
       set(KEEP, [w, ...this.saved()]); return w;
     }
     return tidy((await call({ id, from, to, text, key })).wish);
+  },
+  loved: id => !!loved()[id]?.on,
+  /* Give or take back a heart. Answers with the new number of hearts. */
+  async heart(id, on) {
+    const l = loved(), k = l[id]?.k || newKey().slice(0, 12), was = !!l[id]?.on;
+    l[id] = { k, on: was }; set(LOVED, l);              // the key is kept first, so trying again never counts twice
+    let n;
+    if (trial) { const all = this.saved(), w = all.find(x => x.id === id); n = w.hearts = Math.max(0, (w.hearts || 0) + on - was); set(KEEP, all); }
+    else n = (await call({ action: 'heart', id, key: k, on })).hearts;
+    const now = loved(); now[id] = { k, on }; set(LOVED, now);
+    return n;
   },
   mine: w => w.can && !!keys()[w.id],
   async remove(id) {

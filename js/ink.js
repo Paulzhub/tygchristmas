@@ -10,9 +10,8 @@ function sprite(inner, outer) {
   r.addColorStop(0, inner); r.addColorStop(.3, outer); r.addColorStop(1, outer.replace(/[\d.]+\)$/, '0)'));
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
 }
-function picture() {
-  const c = document.createElement('canvas'), g = c.getContext('2d'), rnd = seeded(41);
-  c.width = W; c.height = H;
+/* The dark wine background of a picture: soft lights and snow. Leaves the canvas adding light. */
+function backdrop(g, W, H, rnd) {
   const bg = g.createRadialGradient(W / 2, H * .44, 60, W / 2, H * .44, H * .72);
   bg.addColorStop(0, '#54203a'); bg.addColorStop(.55, '#2b0f1d'); bg.addColorStop(1, '#14060d');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -20,7 +19,11 @@ function picture() {
   const soft = sprite('rgba(255,190,150,.5)', 'rgba(255,160,120,.4)'), snow = sprite('rgba(255,255,255,.9)', 'rgba(230,235,255,.45)');
   for (let i = 0; i < 26; i++) { const s = 60 + rnd() * 150; g.globalAlpha = .05 + rnd() * .12; g.drawImage(soft, rnd() * W - s / 2, rnd() * H - s / 2, s, s); }   // lights out of focus
   for (let i = 0; i < 190; i++) { const s = 4 + rnd() * rnd() * 16; g.globalAlpha = .2 + rnd() * .5; g.drawImage(snow, rnd() * W, rnd() * H, s, s); }
-
+}
+function picture() {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), rnd = seeded(41);
+  c.width = W; c.height = H;
+  backdrop(g, W, H, rnd);
   const all = strokes.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const k = Math.min((W - 220) / Math.max(40, x1 - x0), (H - 560) / Math.max(40, y1 - y0), 6);
@@ -59,17 +62,21 @@ App.hooks.ink.push((what, x, y) => {
 App.hooks.mode.push(m => { if (m === 'write') clear(); });
 
 function save(f) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = NAME;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   App.cheer('Your picture is saved', 'Look in your downloads', 3500);
 }
+async function share(f) {
+  if (!navigator.canShare?.({ files: [f] })) return save(f);
+  try { await navigator.share({ files: [f] }); }
+  catch (e) { if (e.name !== 'AbortError') save(f); }  // closing the share menu is not a failure
+}
+App.picture = { backdrop, seeded, save, share };
 const failed = () => App.cheer('The picture was not made', 'Please try again', 3500);
 $('save-ink').onclick = async () => { if (strokes.length) try { save(file || await ready()); } catch (e) { failed(); } };
 $('share-ink').onclick = async () => {
   if (!strokes.length) return;
   let f; try { f = file || await ready(); } catch (e) { return failed(); }
-  if (!navigator.canShare?.({ files: [f] })) return save(f);
-  try { await navigator.share({ files: [f] }); }
-  catch (e) { if (e.name !== 'AbortError') save(f); }  // closing the share menu is not a failure
+  share(f);
 };
 }

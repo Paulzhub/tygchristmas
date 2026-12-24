@@ -51,13 +51,13 @@ $('theme').onclick = async () => {
 let view = 'home', tl = null, opener = null, ready = false;
 const el = { home: $('home'), wish: $('wish'), wishes: $('wishes') };
 const parts = {
-  home: () => [...document.querySelectorAll('.intro,.go')],
+  home: () => [...document.querySelectorAll('.intro,.goal,.go')],
   wish: () => [$('panel')],
   wishes: () => [$('find'), $('tell'), $('deck'), $('empty'), $('deckbar')],
 };
 const hooks = {};
 const run = (k, ...a) => hooks[k]?.forEach(f => f(...a));
-for (const k of ['open', 'settle', 'frame', 'bauble', 'zoomed-out']) hooks[k] = [];
+for (const k of ['open', 'settle', 'frame', 'bauble', 'zoomed-out', 'mode', 'ink', 'count', 'secret']) hooks[k] = [];
 const slotRect = () => $('slot').getBoundingClientRect();
 /* Where the form sits when no animation is moving it, kept inside the screen for the dust */
 function formRest() {
@@ -122,7 +122,7 @@ document.querySelectorAll('.go').forEach(b => {
 });
 const goBack = () => { if (view === 'home') App.setMode(''); else open('home'); };
 $('close').onclick = goBack;
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('how').open) goBack(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !body.classList.contains('touring')) goBack(); });
 
 /* Buttons sink a little when pressed */
 document.querySelectorAll('.go,.round,.cta,.pill').forEach(b => {
@@ -198,9 +198,9 @@ async function start() {
     .to('#loader', { opacity: 0, duration: D(1) }, D(1.1))
     .fromTo(parts.home(), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: D(1), stagger: D(.1) }, D(1.7));
   if (first === 'home') {                               // the greeting shares the title's place, so nothing waits for it
-    gsap.set('.intro h1,#sub', { opacity: 0 });
+    gsap.set('.intro h1,#sub,#until', { opacity: 0 });
     o.fromTo('#greet', { opacity: 0, letterSpacing: '.08em' }, { opacity: 1, letterSpacing: '0em', duration: D(1.2) }, D(1.7));
-    gsap.timeline({ delay: D(5.2) }).to('#greet', { opacity: 0, y: -14, duration: D(.8) }).fromTo('.intro h1,#sub', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: D(.9), stagger: D(.1) }, '>-.25');
+    gsap.timeline({ delay: D(5.2) }).to('#greet', { opacity: 0, y: -14, duration: D(.8) }).fromTo('.intro h1,#sub,#until', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: D(.9), stagger: D(.1) }, '>-.25');
   } else gsap.set('#greet', { opacity: 0 });
   if (scene) o.to(scene.U.uShow, { value: 1, duration: D(1.8), ease: 'power1.inOut' }, D(1))
     .to(scene.U.uLit, { value: 1, duration: D(2.6), ease: 'power1.inOut' }, D(1.7));
@@ -210,7 +210,7 @@ gsap.set($('theme'), { x: 58 });
 gsap.set($('close'), { scale: .4, rotation: -90 });
 window.App = {
   get scene() { return scene; }, get view() { return view; }, get ready() { return ready; },
-  finding: false, setMode() {}, open, hooks, run, reduced, D,
+  count: 0, finding: false, setMode() {}, open, hooks, run, reduced, D,
 };
 start();
 }

@@ -1,5 +1,7 @@
-/* Reading and adding wishes. A wish is { id, from, to, text, at }; an empty `to` means everyone.
+/* Reading, adding and deleting wishes. A wish is { id, from, to, text, at }; an empty `to` means everyone.
    They live in a Google Sheet, reached through the script in google-sheet/Code.gs.
+   Each wish is sent with a secret key that stays on this phone and in the private sheet. Only the key can delete it.
+   `can` says that the sheet holds a key for the wish; older wishes, and an older script, have none.
    On localhost with no address set, they are kept in this browser so the site can be tried out. */
 {
 const URL_ = window.TYG.sheetUrl, KEEP = 'tyg-wishes';
@@ -18,7 +20,10 @@ async function call(body) {
     return d;
   } finally { clearTimeout(t); }
 }
-const tidy = d => ({ id: String(d.id), from: String(d.from ?? ''), to: String(d.to ?? ''), text: String(d.text ?? ''), at: +d.at || 0 });
+const tidy = d => ({ id: String(d.id), from: String(d.from ?? ''), to: String(d.to ?? ''), text: String(d.text ?? ''), at: +d.at || 0, can: d.can === true });
+const MINE = 'tyg-mine', keys = () => get(MINE) || {};
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+const gone = new Set();                               // deleted here, in case the sheet still sends an old list
 
 window.Store = {
   open: !!URL_ || trial,
@@ -27,17 +32,26 @@ window.Store = {
   async list() {
     if (trial) return this.saved();
     if (!URL_) return [];
-    const all = (await call()).wishes.map(tidy);
+    const all = (await call()).wishes.map(tidy).filter(w => !gone.has(w.id));
     set(KEEP, all);                                    // so the wishes can still be read offline
     return all;
   },
   /* The id comes from the form, so sending the same wish again after a weak signal saves it once */
   async add({ id, from, to, text }) {
+    const mine = keys(), key = mine[id] ??= newKey();
+    set(MINE, mine);                                   // kept before sending, in case the answer gets lost on the way
     if (trial) {
-      const w = { id, from, to, text, at: Date.now() };
+      const w = { id, from, to, text, at: Date.now(), can: true };
       set(KEEP, [w, ...this.saved()]); return w;
     }
-    return tidy((await call({ id, from, to, text })).wish);
+    return tidy((await call({ id, from, to, text, key })).wish);
+  },
+  mine: w => w.can && !!keys()[w.id],
+  async remove(id) {
+    const mine = keys();
+    if (!trial) await call({ action: 'delete', id, key: mine[id] || '' });
+    gone.add(id); delete mine[id]; set(MINE, mine);
+    set(KEEP, this.saved().filter(w => w.id !== id));
   },
 };
 }

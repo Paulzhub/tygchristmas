@@ -2,14 +2,20 @@
 {
 const b = document.getElementById('install'), how = document.getElementById('how');
 let ask = null;
+const ua = navigator.userAgent;
 const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
-const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (iphone && !installed) b.hidden = false;            // Safari has no install prompt, so show the steps
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; });
+const iphone = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+document.getElementById('how-iphone').hidden = !iphone; document.getElementById('how-android').hidden = iphone;
+/* iPhones have no install box, and Chrome only offers one after a tap and about 30 seconds, so until then show the steps */
+if ((iphone || android) && !installed) b.hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; if (!installed) b.hidden = false; });
 addEventListener('appinstalled', () => { b.hidden = true; });
-b.onclick = async () => {
-  if (!ask) return how.showModal();
-  ask.prompt(); const r = await ask.userChoice; ask = null; if (r.outcome === 'accepted') b.hidden = true;
+/* Resolves when the person has finished with the install box or the steps */
+App.install = async () => {
+  if (!ask) { how.showModal(); return new Promise(r => how.addEventListener('close', r, { once: true })); }
+  const box = ask; ask = null;
+  box.prompt(); const r = await box.userChoice; if (r.outcome === 'accepted') b.hidden = true;
 };
+b.onclick = () => { if (!App.touring) App.install(); };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline use is off:', e.message));
 }

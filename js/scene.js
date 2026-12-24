@@ -1,6 +1,7 @@
 /* The 3D background: a fir tree with needle boughs, glass baubles, warm lights and a
    copper star, in soft out-of-focus snow. Away from the home page the tree folds away,
    and the copper dust drifts behind the wishes or settles around the wish form.
+   Shared goals add to it: a blazing star, great lights, a gold ribbon, gifts, northern lights and fireworks.
    Everything on the page works without this file. */
 window.makeScene = function (canvas, reduced) {
   const T = window.THREE;
@@ -24,10 +25,11 @@ window.makeScene = function (canvas, reduced) {
     uTime: { value: 0 }, uTree: { value: 1 }, uFrame: { value: 0 }, uLit: { value: 0 }, uShow: { value: 0 }, uNight: { value: 0 },
     uScroll: { value: 0 }, uVel: { value: 0 }, uSpin: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uFlash: { value: 0 },
     uSnow: { value: .5 }, uPuff: { value: 9 }, uStar: { value: 0 }, uBlow: { value: 0 }, uDone: { value: [0, 0, 0, 0, 0] },
+    uGold: { value: 0 }, uStorm: { value: 0 }, uGust: { value: 0 }, uRibbon: { value: 0 }, uAurora: { value: 0 }, uGifts: { value: 0 },
     uAt: { value: new T.Vector3() }, uPtr: { value: new T.Vector3(99, 99, 0) }, uBurst: { value: new T.Vector3(0, 0, 9) },
   };
   const COMMON = `
-    uniform float uTime,uTree,uFrame,uLit,uShow,uNight,uScroll,uVel,uSpin,uPx,uScale,uFlash; uniform vec3 uAt,uPtr,uBurst;
+    uniform float uTime,uTree,uFrame,uLit,uShow,uNight,uScroll,uVel,uSpin,uPx,uScale,uFlash,uGold; uniform vec3 uAt,uPtr,uBurst;
     vec3 onTree(vec3 p){ float c=cos(uSpin),n=sin(uSpin); return vec3(p.x*c+p.z*n,p.y,p.z*c-p.x*n)*uScale+uAt; }
     float lamp(float y){ return smoothstep(0.,.12,uLit*1.12-(y+${TREE_H / 2})/${TREE_H + .4}); }`;
 
@@ -162,6 +164,9 @@ window.makeScene = function (canvas, reduced) {
   const caps = new T.InstancedMesh(cap, new T.MeshStandardMaterial({ color: 0xd99a78, metalness: 1, roughness: .3 }), balls.length);
   glass.frustumCulled = caps.frustumCulled = false;
   balls.forEach((b, i) => glass.setColorAt(i, new T.Color(b.c)));
+  /* One bauble is gold and hides a message. It moves to a new place every day and never carries a name. */
+  const today = new Date(), secret = (today.getMonth() * 31 + today.getDate()) * 7 % balls.length;
+  glass.setColorAt(secret, new T.Color(0xffb20f));
   scene.add(glass, caps);
 
   /* ---------- the star: ten bevelled facets a side, in polished copper ---------- */
@@ -225,7 +230,8 @@ window.makeScene = function (canvas, reduced) {
         vSoft=k>1.5?clamp((aData.z-.9)/1.8,0.,1.):0.;
         if(k<.5){ float on=lamp(position.y)*wt*uShow; vC=vec4(mix(vec3(.96,.62,.18),vec3(1.,.76,.42),uNight),on*tw*(1.+uFlash*.6)); gl_PointSize=aData.z*uPx*.36*clamp(uScale,.4,2.6)/-mv.z; }
         else if(k<1.5){ vC=vec4(mix(vec3(.62,.32,.18),vec3(1.,.72,.54),uNight),far*tw*uShow*mix(.75,1.,uNight)); gl_PointSize=max(aData.z*uPx*.12*mix(1.,clamp(uScale,.55,2.),wt)*(1.+near*.5)/-mv.z,2.2); }
-        else { vC=vec4(mix(vec3(.62,.68,.65),vec3(.93,.96,1.),uNight),far*uShow*mix(mix(.5,.8,uNight),mix(.06,.06,uNight),vSoft)); gl_PointSize=max(aData.z*uPx*.12/-mv.z,2.); if(vSoft>.5) vC.rgb=mix(vec3(.74,.52,.42),vec3(1.,.74,.60),uNight); }
+        else { vC=vec4(mix(vec3(.62,.68,.65),vec3(.93,.96,1.),uNight),far*uShow*mix(mix(.5,.8,uNight),mix(.06,.06,uNight),vSoft)); gl_PointSize=max(aData.z*uPx*.12/-mv.z,2.); if(vSoft>.5) vC.rgb=mix(vec3(.74,.52,.42),vec3(1.,.74,.60),uNight);
+          vC.rgb=mix(vC.rgb,mix(vec3(.74,.47,.08),vec3(1.,.78,.30),uNight),uGold); gl_PointSize*=1.+uGold*.7*(1.-vSoft); }
       }`,
     fragmentShader: `
       uniform float uNight; varying vec4 vC; varying float vK,vSoft;
@@ -253,7 +259,7 @@ window.makeScene = function (canvas, reduced) {
 
   const glow = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
 
-  /* ---------- five larger lights, one for each action in the report ---------- */
+  /* ---------- five great lights, for the second shared goal ---------- */
   const five = new T.BufferGeometry();
   five.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 3, 4].flatMap(i => {
     const h = [.1, .46, .22, .62, .34][i], a = i * 1.2566 + .9, r = radiusAt(h) * 1.0;
@@ -268,6 +274,87 @@ window.makeScene = function (canvas, reduced) {
         float core=smoothstep(.13,.07,r), halo=pow(1.-r,3.)*.75, ray=(exp(-abs(p.x)*60.)+exp(-abs(p.y)*60.))*pow(1.-r,2.)*.6;
         float a=min(1.,core+halo+ray)*vOn; gl_FragColor=vec4(mix(vec3(1.,.66,.26),vec3(1.,.97,.9),clamp(core+ray,0.,1.))*a,a*mix(mix(.7,.1,uNight),1.,core)); }` }));
   lights.frustumCulled = false; lights.renderOrder = 3; scene.add(lights);
+
+  /* ---------- a ribbon of gold light winding up the tree, for the third shared goal ---------- */
+  const RIB = small ? 420 : 640, rp = new Float32Array(RIB * 3), rh = new Float32Array(RIB * 2);
+  for (let i = 0; i < RIB; i++) {
+    const h = i / RIB, a = h * 6.2832 * 4.2, r = radiusAt(h * .97) * 1.08 + .1, j = rnd(.05, -.05);
+    rp.set([Math.cos(a) * r, h * TREE_H * .98 - TREE_H / 2 + j, Math.sin(a) * r], i * 3); rh.set([h, rnd()], i * 2);
+  }
+  const ribGeo = new T.BufferGeometry(); ribGeo.setAttribute('position', new T.BufferAttribute(rp, 3)); ribGeo.setAttribute('aH', new T.BufferAttribute(rh, 2));
+  const ribbon = new T.Points(ribGeo, new T.ShaderMaterial({ ...glow, uniforms: U,
+    vertexShader: `${COMMON} uniform float uRibbon; attribute vec2 aH; varying float vA,vHot;
+      void main(){ vec4 mv=viewMatrix*vec4(onTree(position),1.); gl_Position=projectionMatrix*mv;
+        float run=pow(.5+.5*sin(aH.x*19.-uTime*1.5),5.); vHot=run; vA=smoothstep(aH.x-.04,aH.x+.02,uRibbon*1.06)*uTree*uShow*(.38+.62*run)*(.8+.2*sin(uTime*3.+aH.y*60.));
+        gl_PointSize=max(uPx*(.10+.05*aH.y+.12*run)*clamp(uScale,.5,2.4)/-mv.z,2.5); }`,
+    fragmentShader: 'uniform float uNight; varying float vA,vHot; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float a=(smoothstep(.42,.2,r)+pow(1.-r,2.)*.6)*vA; vec3 c=mix(mix(vec3(.80,.46,.06),vec3(.95,.62,.14),vHot),mix(vec3(1.,.66,.22),vec3(1.,.93,.72),vHot),uNight); gl_FragColor=vec4(c*a,a*mix(.95,.3,uNight)); }' }));
+  ribbon.frustumCulled = false; ribbon.renderOrder = 3; ribbon.visible = false; scene.add(ribbon);
+
+  /* ---------- wrapped gifts under the tree, for the fourth shared goal ---------- */
+  const gifts = new T.Group();
+  {
+    const box = (w, h, d, e) => {                      // a box with softly rounded edges
+      const q = new T.Shape(), x = w / 2 - e, y = h / 2 - e; q.moveTo(-x, -y); q.lineTo(x, -y); q.lineTo(x, y); q.lineTo(-x, y); q.closePath();
+      const g = new T.ExtrudeGeometry(q, { depth: d - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 3 }); g.translate(0, h / 2, -d / 2 + e); return g;
+    };
+    const loop = new T.TorusGeometry(.5, .13, 10, 32); loop.scale(1, .62, 1.5);
+    const satin = c => new T.MeshPhysicalMaterial({ color: c, roughness: .34, metalness: .25, sheen: 1, sheenRoughness: .4, sheenColor: new T.Color(0xffe6d2), envMapIntensity: 1.1 });
+    const paper = c => new T.MeshPhysicalMaterial({ color: c, roughness: .42, metalness: .12, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .9 });
+    const copper = satin(0xd08a62), cream = satin(0xf2dfd0), wine = satin(0x8c1a36);
+    for (const [w, h, d, x, z, turn, c, tie] of [[1, .62, .8, -1.15, 1.25, .35, 0x7a1230, copper], [.72, .82, .72, -.1, 1.65, -.3, 0x14523a, cream], [.95, .5, .75, .82, 1.5, .22, 0xe9d6c8, wine], [.6, .56, .6, 1.62, 1.0, -.5, 0xa8603e, cream]]) {
+      const g = new T.Group(), k = .16;
+      g.add(new T.Mesh(box(w, h, d, .025), paper(c)), new T.Mesh(box(k, h + .02, d + .02, .008), tie), new T.Mesh(box(w + .02, h + .02, k, .008), tie));
+      for (const s of [-1, 1]) { const l = new T.Mesh(loop, tie); l.scale.setScalar(.27); l.position.set(s * .13, h + .1, 0); l.rotation.set(0, s * .35, s * .42); g.add(l); }
+      const knot = new T.Mesh(new T.SphereGeometry(.07, 20, 14), tie); knot.position.y = h + .06; knot.scale.set(1.1, .8, 1.2); g.add(knot);
+      g.position.set(x, 0, z + .3); g.rotation.y = turn; g.userData.s = gifts.children.length * .18; gifts.add(g);
+    }
+  }
+  gifts.visible = false; scene.add(gifts);
+
+  /* ---------- northern lights behind the tree, for the fifth shared goal ---------- */
+  const aurora = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ ...glow, depthTest: false, uniforms: U,
+    vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float uTime,uAurora,uNight,uTree,uShow; varying vec2 v;
+      float veil(float x,float k,float s){ float t=uTime*s; return .34+.16*sin(x*3.1*k+t)+.08*sin(x*7.3*k-t*1.4+k)+.04*sin(x*15.*k+t*2.1); }
+      vec3 band(vec2 p,float k,float s,vec3 low,vec3 high){
+        float d=p.y-veil(p.x,k,s); float up=smoothstep(0.,.05,d)*exp(-max(d,0.)*4.6);
+        float fold=.55+.45*sin(p.x*34.*k+sin(p.x*9.+uTime*s*2.)*3.+uTime*s*3.); fold*=.6+.4*sin(p.x*71.*k-uTime*s*2.);
+        return mix(low,high,clamp(d*2.6,0.,1.))*up*(.35+.65*max(fold,0.)); }
+      void main(){
+        vec3 c=band(v,1.,.16,vec3(.10,.95,.58),vec3(.55,.20,.62))+band(v+vec2(.4,.10),.7,.11,vec3(.12,.72,.66),vec3(.85,.28,.42))*.8;
+        float a=uAurora*uTree*uShow*smoothstep(0.,.12,v.x)*smoothstep(1.,.88,v.x)*smoothstep(1.,.75,v.y);
+        c*=a*mix(.55,.62,uNight); gl_FragColor=vec4(c,max(c.r,max(c.g,c.b))*mix(.75,.12,uNight)); }` }));
+  aurora.renderOrder = -3; aurora.frustumCulled = false; aurora.visible = false; scene.add(aurora);
+
+  /* ---------- fireworks, for the last shared goal and for midnight ---------- */
+  const SHELLS = 5, SPARKS = small ? 170 : 260, FN = SHELLS * SPARKS, fd = new Float32Array(FN * 3), fk = new Float32Array(FN * 2);
+  for (let i = 0; i < FN; i++) { const y = rnd(1, -1), a = rnd(6.2832), r = Math.sqrt(1 - y * y), k = rnd(1.05, .82); fd.set([Math.cos(a) * r * k, y * k, Math.sin(a) * r * k], i * 3); fk.set([Math.floor(i / SPARKS), rnd()], i * 2); }
+  const fireGeo = new T.BufferGeometry(); fireGeo.setAttribute('position', new T.BufferAttribute(fd, 3)); fireGeo.setAttribute('aK', new T.BufferAttribute(fk, 2));
+  const shells = Array.from({ length: SHELLS }, () => new T.Vector4(0, 0, 0, 9)), shellHue = Array.from({ length: SHELLS }, () => new T.Vector4(1, .7, .4, 1));
+  const fire = new T.Points(fireGeo, new T.ShaderMaterial({ ...glow, uniforms: { ...U, uShell: { value: shells }, uHue: { value: shellHue } },
+    vertexShader: `${COMMON} uniform vec4 uShell[${SHELLS}],uHue[${SHELLS}]; attribute vec2 aK; varying vec4 vC;
+      void main(){ int i=int(aK.x+.5); vec4 s=uShell[i],h=uHue[i]; float t=s.w;
+        vec3 p=s.xyz+position*h.w*(1.-exp(-t*2.6)); p.y-=t*t*.28*h.w;
+        vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
+        float a=smoothstep(0.,.05,t)*smoothstep(1.6+aK.y,.5,t)*(t>1.?.55+.45*sin(uTime*24.+aK.y*90.):1.);
+        vC=vec4(mix(vec3(1.,.96,.86),h.rgb,smoothstep(.0,.5,t)),a*uShow); gl_PointSize=max(uPx*(.07+.06*aK.y)*mix(1.5,.8,min(t,1.))/-mv.z,2.4); }`,
+    fragmentShader: 'uniform float uNight; varying vec4 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float a=(smoothstep(.45,.15,r)+pow(1.-r,2.)*.5)*vC.a; gl_FragColor=vec4(mix(vC.rgb*.8,vC.rgb,uNight)*a,a*mix(.95,.2,uNight)); }' }));
+  fire.frustumCulled = false; fire.renderOrder = 4; fire.visible = false; scene.add(fire);
+  let shellN = 0;
+  const HUES = [[1, .66, .28], [1, .34, .38], [.45, 1, .66], [1, .84, .72]];
+
+  /* ---------- the snowstorm ---------- */
+  const FLAKES = small ? 1700 : 2600, sp = new Float32Array(FLAKES * 3), sk = new Float32Array(FLAKES);
+  for (let i = 0; i < FLAKES; i++) { sp.set([rnd(20), rnd(FALL), rnd(8, -8)], i * 3); sk[i] = rnd(); }
+  const stormGeo = new T.BufferGeometry(); stormGeo.setAttribute('position', new T.BufferAttribute(sp, 3)); stormGeo.setAttribute('aS', new T.BufferAttribute(sk, 1));
+  const storm = new T.Points(stormGeo, new T.ShaderMaterial({ ...glow, uniforms: U,
+    vertexShader: `${COMMON} uniform float uStorm,uGust; attribute float aS; varying float vA;
+      void main(){ vec3 p=position; float sway=sin(uTime*1.7+aS*40.)*.35;
+        p.x=mod(p.x+uGust*(5.+aS*4.)+sway,20.)-10.; p.y=mod(p.y-uGust*(3.4+aS*3.),${FALL}.)-${FALL / 2}.; p.y+=sin(p.x*.8+uTime*2.)*.3;
+        vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; vA=smoothstep(aS*.5,aS*.5+.5,uStorm)*uShow*(.55+.4*aS);
+        gl_PointSize=max(uPx*(.05+.10*aS*aS)/-mv.z,2.2); }`,
+    fragmentShader: 'uniform float uNight,uGold; varying float vA; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.25,r)*vA; vec3 c=mix(mix(vec3(.62,.69,.72),vec3(.95,.97,1.),uNight),vec3(1.,.8,.36),uGold); gl_FragColor=vec4(c*a,a); }' }));
+  storm.frustumCulled = false; storm.renderOrder = 5; storm.visible = false; scene.add(storm);
 
   /* ---------- snow shaken off the tree ---------- */
   const PUFF = small ? 500 : 800, pf = new Float32Array(PUFF * 3), pv = new Float32Array(PUFF * 4);
@@ -346,9 +433,10 @@ window.makeScene = function (canvas, reduced) {
     visH = 2 * Math.tan(FOV * Math.PI / 360) * CAM; visW = visH * W / H;
     U.uPx.value = H * ratio * 1.2;
     const sw = slot.width / W * visW, sh = slot.height / H * visH;
-    const s = base.s = Math.min(sh / (TREE_H + 1.5), sw / (TREE_R * 2 + .3), 1.5);
+    const s = base.s = Math.min(sh / (TREE_H + 2.1), sw / (TREE_R * 2 + .3), 1.5);
     const [x, y] = toWorld(slot.left + slot.width / 2, slot.top + slot.height / 2);
     base.x = x; base.y = y - .02 * s; place();
+    aurora.position.set(0, visH * .32, -3); aurora.scale.set(visW * 1.6, visH * .78, 1);
   }
   function place() { U.uScale.value = base.s * zoom.z; U.uAt.value.set(base.x * zoom.z + zoom.x, base.y * zoom.z + zoom.y, 0); }
   /* Settle the copper dust around a rectangle given in screen pixels */
@@ -373,14 +461,15 @@ window.makeScene = function (canvas, reduced) {
     scroll(y, v) { scrollTo = y / H * 2.2; U.uVel.value += (clamp(v / 40, -1, 1) - U.uVel.value) * .3; },
     zoom, toWorld,
     hold: false,                                       // true while a new wish is being shown: the tree stops turning
-    baubles: balls.length,
+    baubles: balls.length - 1,                         // how many can carry a name
+    secret,
     /* Names for the baubles, newest first */
-    names(list) { const spread = balls.map((_, i) => i * 17 % balls.length); balls.forEach((b, i) => { const n = list[spread.indexOf(i)] || ''; if ((b.lit?.name || '') !== n) label(b, n); }); },
+    names(list) { const spread = balls.map((_, i) => i * 17 % balls.length).filter(i => i !== secret); balls.forEach((b, i) => { const n = list[spread.indexOf(i)] || ''; if ((b.lit?.name || '') !== n) label(b, n); }); },
     nameAt(i) { return balls[i]?.lit?.name || ''; },
     /* Light the bauble that faces the reader. Returns it with the zoom that brings it to the middle. */
     lightUp(name, z = 3.6) {
       let i = -1, top = -9;
-      balls.forEach((b, k) => { if (!b.w) return; const v = b.w[2] / U.uScale.value - Math.abs(b.p[1] + .7) * .5 - (b.lit ? .5 : 0); if (v > top) { top = v; i = k; } });
+      balls.forEach((b, k) => { if (!b.w || k === secret) return; const v = b.w[2] / U.uScale.value - Math.abs(b.p[1] + .7) * .5 - (b.lit ? .5 : 0); if (v > top) { top = v; i = k; } });
       if (i < 0) i = 0;
       const b = balls[i], a = U.uSpin.value, s = base.s * z;
       label(b, name); b.lit.uOn.value = 0; b.grow = 1; b.front = 0;
@@ -422,6 +511,12 @@ window.makeScene = function (canvas, reduced) {
     inkUp() { inkLast = null; },
     inkGone() { inkBorn.fill(-1); inkGeo.attributes.aBorn.needsUpdate = true; ink.visible = false; inkN = 0; U.uBlow.value = 0; },
     get inked() { return inkN; },
+    /* Send up a firework. With no place given, it opens somewhere above the middle of the screen. */
+    firework(x = (Math.random() - .5) * visW * .8, y = visH * (.1 + Math.random() * .3), size = 1.5 + Math.random() * .9, hue = Math.floor(Math.random() * HUES.length)) {
+      if (reduced()) return;
+      const i = shellN++ % SHELLS; shells[i].set(x, y, -1.5, 0); shellHue[i].set(...HUES[hue], size * Math.min(1, visW / 9 + .35)); fire.visible = true;
+    },
+    get starAt() { return [star.position.x, star.position.y]; },
     light: false,                                      // true while the wish form is open: draw every other frame
     render,
   };
@@ -438,6 +533,8 @@ window.makeScene = function (canvas, reduced) {
     U.uVel.value *= Math.exp(-dt * 2.5);
     U.uBurst.value.z += dt; place();
     clock += dt; ink.material.uniforms.uClock.value = clock;
+    if (U.uStorm.value > .001) U.uGust.value += dt * U.uStorm.value; storm.visible = U.uStorm.value > .001;
+    if (fire.visible) { let on = false; for (const q of shells) { q.w += dt; if (q.w < 2.7) on = true; } fire.visible = on; }
     U.uPuff.value += dt; if (U.uPuff.value > 3.2) puff.visible = false;
     const p = U.uPtr.value, e = 1 - Math.exp(-dt * 9);
     p.x += (ptr.x - p.x) * e; p.y += (ptr.y - p.y) * e; p.z += (ptr.on - p.z) * (1 - Math.exp(-dt * 5));
@@ -445,6 +542,7 @@ window.makeScene = function (canvas, reduced) {
 
     const t = U.uTime.value, wT = U.uTree.value, s = U.uScale.value, at = U.uAt.value, show = U.uShow.value, c = Math.cos(U.uSpin.value), n = Math.sin(U.uSpin.value);
     const there = wT * show > .002;
+    ribbon.visible = there && U.uRibbon.value > .001; aurora.visible = there && U.uAurora.value > .001; gifts.visible = there && U.uGifts.value > .001;
     fir.visible = trunk.visible = glass.visible = caps.visible = star.visible = halo.visible = shade.visible = there;
     if (there) {
       balls.forEach((b, i) => {
@@ -466,11 +564,15 @@ window.makeScene = function (canvas, reduced) {
         glass.setMatrixAt(i, m); caps.setMatrixAt(i, m);
       });
       glass.instanceMatrix.needsUpdate = caps.instanceMatrix.needsUpdate = true;
+      if (gifts.visible) {
+        gifts.position.set(at.x, at.y - (TREE_H / 2 + .5) * s, 0); gifts.scale.setScalar(s);
+        for (const q of gifts.children) { const k = step(U.uGifts.value * wT * show, q.userData.s, q.userData.s + .4); q.scale.setScalar(Math.max(1e-4, k)); q.position.y = (1 - k) * 1.2; }
+      }
       const g = step(wT, .3, 1) * show;
       star.position.set(at.x, at.y + (TREE_H / 2 + .42) * s, .05);
       star.rotation.y = still ? .35 : Math.sin(t * .5) * .35 + spinV * .1;
       star.scale.setScalar(Math.max(1e-4, s * .92 * g));
-      halo.position.copy(star.position); halo.position.z = -.3; halo.scale.setScalar(3.6 * s);
+      halo.position.copy(star.position); halo.position.z = -.3; halo.scale.setScalar((3.6 + 3.4 * U.uStar.value) * s);
       trunk.position.set(at.x, at.y - (TREE_H / 2 + .2) * s, 0); trunk.scale.setScalar(Math.max(1e-4, s * g));
       shade.position.set(at.x, at.y - (TREE_H / 2 + .72) * s, -.6); shade.scale.set(7.4 * s, 1.25 * s, 1);
     }

@@ -18,7 +18,9 @@ function syncForm() {
 // an unsent wish survives a reload
 try { const d = JSON.parse(store.get('tyg-draft')); if (d) { F.from.value = d.from || ''; F.to.value = d.to || ''; F.text.value = d.text || ''; F.who.value = d.all ? 'all' : 'one'; } } catch (e) {}
 syncForm();
+let sendId = null;                                     // stays the same while the same words are being retried
 form.addEventListener('input', e => {
+  sendId = null;
   syncForm();
   const err = $(e.target.id + '-err'); if (err) say(e.target.id, '');
   store.set('tyg-draft', JSON.stringify({ from: F.from.value, to: F.to.value, text: F.text.value, all: toAll() }));
@@ -38,6 +40,7 @@ function check() {
   if (first) { $(first).focus(); return null; }
   return w;
 }
+const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 let busy = false;
 function sending(on) { busy = on; $('send').disabled = on; $('send').textContent = on ? 'Sending' : 'Send the wish'; }
 form.addEventListener('submit', async e => {
@@ -49,14 +52,15 @@ form.addEventListener('submit', async e => {
   document.activeElement?.blur();
   sending(true);
   try {
-    const saved = await Store.add(w);
+    const saved = await Store.add({ id: sendId ??= newId(), ...w });
+    sendId = null;
     all = [saved, ...all.filter(x => x.id !== saved.id)];
     F.to.value = F.text.value = ''; store.set('tyg-draft', JSON.stringify({ from: w.from })); syncForm();
     showCount();
     if (App.scene) { waiting = saved; if (App.view === 'wish') App.open('home'); else setTimeout(showWaiting, 1700); }
     else { $('sent-for').textContent = w.to ? `For ${w.to}, from ${w.from}.` : `For everyone, from ${w.from}.`; flip(true); }
   } catch (err) {
-    $('send-err').textContent = navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
+    $('send-err').textContent = err.why === 'busy' ? 'Many wishes are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
   }
   sending(false);
 });

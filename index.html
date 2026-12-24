@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://www.wixapis.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>TYG Christmas</title>
+<meta name="description" content="Leave a Christmas wish for a friend in The Youth Gathering, and read the ones left for you.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14060d">
+<meta property="og:title" content="TYG Christmas">
+<meta property="og:description" content="Leave a Christmas wish for a friend in The Youth Gathering.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://paulzhub.github.io/tygchristmas/">
+<meta property="og:image" content="https://paulzhub.github.io/tygchristmas/icons/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="TYG Christmas">
+<link rel="preload" href="fonts/marcellus-400.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="loading">
+
+<div id="loader" role="status" aria-label="Loading TYG Christmas">
+  <p class="word" data-t="TYG CHRISTMAS" aria-hidden="true">TYG CHRISTMAS</p>
+  <div class="hair"><i></i></div>
+</div>
+
+<div id="sky" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div id="bar">
+  <div id="tools">
+    <button type="button" id="write" class="round" aria-label="Write in copper dust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.600L16.600 4a1.900 1.900 0 0 1 2.700 0l.7.700a1.900 1.900 0 0 1 0 2.700L8.600 18.800zM14.500 6.100l3.400 3.400"/></svg></button>
+    <button type="button" id="sound" class="round" aria-label="Turn chimes on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="a" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="b" d="m16 9.500 5 5M21 9.500l-5 5"/></svg></button>
+    <button type="button" id="install" class="round" aria-label="Install as an app" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.500M7.500 10.500l4.500 4.500 4.500-4.500M5 19.500h14"/></svg></button>
+  </div>
+  <button type="button" id="theme" class="round" aria-label="Switch theme">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></g><path class="moon" d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg>
+  </button>
+  <button type="button" id="close" class="round" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+</div>
+
+<main>
+<section id="home" class="view" aria-label="Home">
+  <div class="intro">
+    <h1>TYG Christmas</h1>
+    <p id="sub">Leave a wish for a friend</p>
+    <p id="greet" aria-hidden="true">Merry Christmas, TYG</p>
+  </div>
+  <div id="slot" aria-hidden="true"><span id="hint">Tap a bauble, drag to spin, pinch to zoom</span></div>
+  <div class="menu">
+    <button type="button" class="go main" data-go="wish">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m3.500 7 8.500 6.500L20.500 7"/></svg>
+      <span class="txt"><b>Leave a wish</b><small>For one friend or everyone</small></span>
+      <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.500 6.500 19 12l-5.500 5.500"/></svg>
+    </button>
+    <button type="button" class="go" data-go="wishes">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.500" y="4" width="13" height="13" rx="2"/><path d="M4 8v10.500A1.500 1.500 0 0 0 5.500 20H16M11 8.500h6M11 12h4"/></svg>
+      <span class="txt"><b>Read the wishes</b><small id="count">Everything shared so far</small></span>
+      <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.500 6.500 19 12l-5.500 5.500"/></svg>
+    </button>
+    <button type="button" class="go" data-go="find">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
+      <span class="txt"><b>Find my wishes</b><small>Search by your name</small></span>
+      <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.500 6.500 19 12l-5.500 5.500"/></svg>
+    </button>
+  </div>
+</section>
+
+<section id="wish" class="view" aria-labelledby="wish-title" inert>
+  <div id="panel">
+    <form id="form" novalidate autocomplete="off">
+      <h2 id="wish-title" tabindex="-1">Leave a wish</h2>
+      <label for="from">Your first name</label>
+      <input id="from" name="from" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-describedby="from-err">
+      <p class="err" id="from-err" role="alert"></p>
+      <fieldset>
+        <legend>Who is it for?</legend>
+        <div id="who">
+          <i aria-hidden="true"></i>
+          <label><input type="radio" name="who" value="one" checked><span>One friend</span></label>
+          <label><input type="radio" name="who" value="all"><span>Everyone</span></label>
+        </div>
+      </fieldset>
+      <div id="friend">
+        <label for="to">Their first name</label>
+        <input id="to" name="to" maxlength="30" autocapitalize="words" enterkeyhint="next" aria-describedby="to-err">
+        <p class="err" id="to-err" role="alert"></p>
+      </div>
+      <div class="row"><label for="text">Your wish</label><span id="left" aria-hidden="true">240</span></div>
+      <textarea id="text" name="text" maxlength="240" rows="4" aria-describedby="text-err note"></textarea>
+      <p class="err" id="text-err" role="alert"></p>
+      <p id="note">Anyone with the link to this site can read your wish. Leave out surnames, phone numbers and addresses.</p>
+      <p class="err" id="send-err" role="alert"></p>
+      <button type="submit" id="send" class="cta">Send the wish</button>
+    </form>
+    <div id="sent" hidden>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="m20 33 8.500 8.500L45 24"/></svg>
+      <h2 tabindex="-1">Your wish is on the tree</h2>
+      <p id="sent-for"></p>
+      <button type="button" id="see" class="cta">See it with the others</button>
+      <button type="button" id="again" class="pill">Leave another wish</button>
+    </div>
+  </div>
+</section>
+
+<section id="wishes" class="view" aria-label="The wishes" inert>
+  <div id="find">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
+    <input id="q" type="search" maxlength="30" placeholder="Search a first name" aria-label="Search wishes by first name" autocomplete="off" enterkeyhint="search">
+  </div>
+  <p id="tell" role="status"></p>
+  <div id="deck" tabindex="0" role="group" aria-label="Wishes"></div>
+  <div id="empty" hidden>
+    <h2></h2><p></p><button type="button" class="cta"></button>
+  </div>
+  <div id="deckbar">
+    <button type="button" id="mode" class="pill">View as list</button>
+    <button type="button" id="prev" class="round" aria-label="Previous wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button>
+    <button type="button" id="next" class="round" aria-label="Next wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 5 7 7-7 7"/></svg></button>
+  </div>
+  <button type="button" id="fresh" class="pill" hidden></button>
+</section>
+</main>
+
+<div id="line" aria-hidden="true"></div>
+<button type="button" id="tag" class="pill"></button>
+<div id="writebar"><span>Write a name with your finger</span><button type="button" id="wipe-ink" class="pill">Clear</button></div>
+<p id="say" role="status"></p>
+
+<dialog id="how" aria-labelledby="how-title">
+  <h2 id="how-title">Add TYG Christmas to your phone</h2>
+  <ol><li>Tap the Share button in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>
+  <form method="dialog"><button class="cta">Got it</button></form>
+</dialog>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/three.min.js" async id="three-js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+<script src="js/tree-touch.js"></script>
+<script src="js/wishes.js"></script>
+<script src="js/install.js"></script>
+</body>
+</html>

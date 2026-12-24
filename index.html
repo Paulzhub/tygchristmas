@@ -38,6 +38,7 @@
     <button type="button" id="write" class="round" aria-label="Write in copper dust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.600L16.600 4a1.900 1.900 0 0 1 2.700 0l.7.700a1.900 1.900 0 0 1 0 2.700L8.600 18.800zM14.500 6.100l3.400 3.400"/></svg></button>
     <button type="button" id="sound" class="round" aria-label="Turn chimes on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="a" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="b" d="m16 9.500 5 5M21 9.500l-5 5"/></svg></button>
     <button type="button" id="storm" class="round" aria-label="Start a snowstorm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M3.800 7.250l16.400 9.500M20.200 7.250 3.800 16.750M9.500 4 12 6.500 14.500 4M9.500 20l2.500-2.500 2.500 2.500M3.700 10.600l3.400-.9-.9-3.400M20.300 13.400l-3.400.9.9 3.400M20.300 10.600l-3.400-.9.9-3.400M3.700 13.400l3.400.9-.9 3.400"/></svg></button>
+    <button type="button" id="candle" class="round" aria-label="Light a candle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c2.300 2.500 3.200 4 3.200 5.500a3.200 3.200 0 0 1-6.400 0c0-1.500.9-3 3.200-5.500zM12 11.200v2.300M8 21.500v-8h8v8M5.500 21.500h13"/></svg></button>
     <button type="button" id="install" class="round" aria-label="Install as an app" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.500M7.500 10.500l4.500 4.500 4.500-4.500M5 19.500h14"/></svg></button>
   </div>
   <button type="button" id="theme" class="round" aria-label="Switch theme">
@@ -126,17 +127,26 @@
     <h2></h2><p></p><button type="button" class="cta"></button>
   </div>
   <div id="deckbar">
-    <button type="button" id="mode" class="pill">View as list</button>
+    <button type="button" id="mode" class="pill">List</button>
+    <button type="button" id="to-lanterns" class="pill">Lanterns</button>
     <button type="button" id="prev" class="round" aria-label="Previous wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button>
     <button type="button" id="next" class="round" aria-label="Next wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 5 7 7-7 7"/></svg></button>
   </div>
   <button type="button" id="fresh" class="pill" hidden></button>
+</section>
+
+<section id="lanterns" class="view" aria-label="Wish lanterns" inert>
+  <div id="far" aria-hidden="true"></div>
+  <div id="near"></div>
+  <div id="lan-top"><h2>Wish lanterns</h2><p id="lan-tell">Tap a lantern to read its wish</p></div>
+  <div id="lan-bar"><button type="button" id="lan-stop" class="pill">Pause</button><button type="button" id="lan-wish" class="pill">Send up a lantern</button></div>
 </section>
 </main>
 
 <div id="line" aria-hidden="true"></div>
 <button type="button" id="tag" class="pill"></button>
 <div id="writebar"><span>Write a name with your finger</span><div><button type="button" id="wipe-ink" class="pill" disabled>Clear</button><button type="button" id="save-ink" class="pill" disabled>Save</button><button type="button" id="share-ink" class="pill" disabled>Share</button></div></div>
+<p id="candlebar" role="status"></p>
 <div id="cheer" role="status"><b></b><span></span></div>
 <p id="say" role="status"></p>
 
@@ -171,6 +181,20 @@
   <button type="button" class="pill wide" id="del-yes">Delete it</button>
 </dialog>
 
+<dialog id="open-lantern" aria-label="A wish" closedby="any">
+  <div></div>
+  <form method="dialog"><button class="cta" autofocus>Let it fly on</button></form>
+</dialog>
+
+<dialog id="pic" aria-labelledby="pic-title" closedby="any">
+  <h2 id="pic-title">Share this wish</h2>
+  <canvas id="pic-view" role="img" aria-label="The wish as a picture, with the lit tree above it"></canvas>
+  <p class="soft">First names are in this picture. Share it only with people your friend would be happy to show.</p>
+  <button type="button" class="cta" id="pic-share" autofocus>Share the picture</button>
+  <button type="button" class="pill wide" id="pic-save">Save to my phone</button>
+  <form method="dialog"><button class="round shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+</dialog>
+
 <div id="spot" aria-hidden="true"></div>
 <div id="tour" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text">
   <p id="tour-n"></p><h2 id="tour-title" tabindex="-1"></h2><p id="tour-text"></p>
@@ -187,6 +211,9 @@
 <script src="js/wishes.js"></script>
 <script src="js/ink.js"></script>
 <script src="js/goals.js"></script>
+<script src="js/card.js"></script>
+<script src="js/candle.js"></script>
+<script src="js/lanterns.js"></script>
 <script src="js/install.js"></script>
 <script src="js/tour.js"></script>
 </body>

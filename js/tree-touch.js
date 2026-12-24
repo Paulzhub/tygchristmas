@@ -36,13 +36,14 @@ function setMode(m) {
   const was = mode; mode = m;
   body.classList.toggle('free', !!m);
   body.classList.toggle('writing', m === 'write');
-  body.classList.toggle('hands', m === 'write');
+  body.classList.toggle('hands', m === 'write' || m === 'candle');
+  body.classList.toggle('candle', m === 'candle');
   hideHint();
   run('mode', m, was);
   const s = App.scene;
   gsap.to($('close'), { autoAlpha: m ? 1 : 0, scale: m ? 1 : .4, rotation: m ? 0 : -90, duration: D(.5), overwrite: true });
   gsap.to($('theme'), { x: m ? 0 : 58, duration: D(.5), overwrite: 'auto' });
-  $('close').setAttribute('aria-label', m === 'write' ? 'Stop writing' : m ? 'Zoom out' : 'Close');
+  $('close').setAttribute('aria-label', m === 'write' ? 'Stop writing' : m === 'candle' ? 'Leave the candle' : m ? 'Zoom out' : 'Close');
   if (!s) return;
   if (was === 'zoom') { s.hold = false; run('zoomed-out'); }
   if (was === 'zoom') gsap.to(s.zoom, { z: 1, x: 0, y: 0, duration: D(.9), ease: 'power2.inOut', overwrite: true });
@@ -75,6 +76,7 @@ let pinch = null, start = null, lastTap = { t: 0 };
 home.addEventListener('pointerdown', e => {
   if (e.target.closest('button') || !App.scene) return;
   if (mode === 'write') { if (down.size) return; down.set(e.pointerId, [e.clientX, e.clientY]); App.scene.inkUp(); run('ink', 'down'); pen(e); return; }
+  if (mode === 'candle') { if (down.size) return; down.set(e.pointerId, [e.clientX, e.clientY]); return run('candle', 'down', e.clientX, e.clientY, e.timeStamp); }
   App.scene.hold = false;
   down.set(e.pointerId, [e.clientX, e.clientY]);
   start = { x: e.clientX, y: e.clientY, t: e.timeStamp, far: 0 };
@@ -89,6 +91,7 @@ addEventListener('pointermove', e => {
   const p = down.get(e.pointerId), s = App.scene;
   if (!p || !s) return;
   if (mode === 'write') { p[0] = e.clientX; p[1] = e.clientY; return pen(e); }
+  if (mode === 'candle') return run('candle', 'move', e.clientX, e.clientY, e.timeStamp);
   const dy = e.clientY - p[1];
   p[0] = e.clientX; p[1] = e.clientY;
   if (start) start.far = Math.max(start.far, Math.hypot(e.clientX - start.x, e.clientY - start.y));
@@ -102,6 +105,7 @@ function up(e) {
   if (!down.delete(e.pointerId) || !App.scene) return;
   const s = App.scene;
   if (mode === 'write') { s.inkUp(); return run('ink', 'up'); }
+  if (mode === 'candle') return run('candle', 'up', e.clientX, e.clientY, e.timeStamp);
   if (pinch) {
     if (down.size < 2) { pinch = null; body.classList.remove('hands'); if (s.zoom.z < 1.15) { if (mode === 'zoom') setMode(''); else gsap.to(s.zoom, { z: 1, x: 0, y: 0, duration: D(.5) }); } }
     return;

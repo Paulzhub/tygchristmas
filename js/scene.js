@@ -26,6 +26,7 @@ window.makeScene = function (canvas, reduced) {
     uScroll: { value: 0 }, uVel: { value: 0 }, uSpin: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uFlash: { value: 0 },
     uSnow: { value: .5 }, uPuff: { value: 9 }, uStar: { value: 0 }, uBlow: { value: 0 }, uDone: { value: [0, 0, 0, 0, 0] },
     uGold: { value: 0 }, uStorm: { value: 0 }, uGust: { value: 0 }, uRibbon: { value: 0 }, uAurora: { value: 0 }, uGifts: { value: 0 },
+    uCandle: { value: 0 }, uFlame: { value: 1 }, uLean: { value: 0 }, uOut: { value: 99 }, uAspect: { value: 1 },
     uAt: { value: new T.Vector3() }, uPtr: { value: new T.Vector3(99, 99, 0) }, uBurst: { value: new T.Vector3(0, 0, 9) },
   };
   const COMMON = `
@@ -420,14 +421,78 @@ window.makeScene = function (canvas, reduced) {
     f.renderOrder = 3; g.renderOrder = 2; f.frustumCulled = g.frustumCulled = false;
     scene.add(g, f); b.lit = { name, uOn, map, face: f, aura: g };
   }
-  let rung = null;
+  let rung = null, plain = false;                      // plain: no names, for a picture that leaves the site
+
+  /* ---------- candlelight: a wax candle in front of the dimmed tree ---------- */
+  const candle = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ ...over, depthTest: false, uniforms: U,
+    vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: `precision highp float; uniform float uTime,uCandle,uFlame,uLean,uOut,uAspect; varying vec2 v;
+      float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
+      float drip(vec2 p,float x,float len,float w){ p.x-=x; p.y+=clamp(-p.y,0.,len); float d=length(p*vec2(1.,.8))/w; return smoothstep(1.,.0,d*d); }
+      float drips(vec2 p){ p.x+=.0022*sin(p.y*70.+p.x*90.); return max(max(drip(p,-.056,.074,.0120),drip(p,-.030,.026,.0150)),max(drip(p,.022,.128,.0125),max(drip(p,.041,.060,.0140),drip(p,.066,.036,.0090)))); }
+      void lay(inout vec4 o,vec3 c,float a){ o.rgb=mix(o.rgb,c,a); o.a=max(o.a,a); }
+      void main(){
+        vec2 p=v*vec2(uAspect,1.)*.5; const float R=.078, TOP=-.185; float px=fwidth(p.y)*1.2;
+        float fl=noise(vec2(uTime*2.1,3.))*.6+noise(vec2(uTime*5.3,9.))*.4, L=uFlame*(.90+.12*fl);
+        vec2 heart=vec2(uLean*.045,TOP+.115); float d=length((p-heart)*vec2(1.,.86));
+        vec4 o=vec4(vec3(1.,.46,.15)*(exp(-d*5.2)*.34+exp(-d*15.)*.62)*L, mix(.93,.70,exp(-d*d*9.)*L));
+        o.rgb+=(hash(p*911.+fract(uTime))-.5)*.012;                                        // keeps the wide glow free of bands
+
+        // wax
+        float rim=TOP+.005*sin(p.x*61.)+.004*noise(vec2(p.x*70.,2.)), nx=p.x/R, bow=sqrt(max(0.,1.-nx*nx));
+        float h=rim-.011*bow-p.y;                                                          // depth below the near edge of the rim
+        float inside=smoothstep(px,-px,abs(p.x)-R)*smoothstep(-px,px,rim+.013*bow-p.y);
+        if(inside>0.){
+          vec2 q0=vec2(p.x,p.y-TOP+.012); float dr=drips(q0), lean=dr-drips(q0+vec2(.0035,-.004));
+          float dd=max(h,0.), side=pow(bow,.7);
+          vec3 c=vec3(.80,.60,.46)*(.05+.05*side);
+          c+=L*vec3(1.,.50,.20)*exp(-dd*8.5)*(.32+.55*side)*.95;                           // light carried down inside the wax
+          c+=L*vec3(1.,.66,.36)*exp(-dd*34.)*.38*side;
+          c*=.94+.12*noise(p*vec2(26.,9.));
+          c+=(L*.9+.05)*exp(-dd*7.)*vec3(1.,.70,.46)*(dr*.10+lean*.34);
+          if(h<0.){                                                                        // the melted pool on top
+            vec2 e=vec2(nx,(p.y-rim)/.0125); float r=length(e);
+            vec3 pool=vec3(.98,.60,.27)*(.05+.80*L)*(.72+.28*(1.-r)); pool+=L*vec3(1.,.86,.6)*exp(-(p.x-uLean*.01)*(p.x-uLean*.01)*7200.)*.7*smoothstep(1.,.2,r);
+            c=mix(pool,vec3(1.,.74,.48)*(.06+.94*L),smoothstep(.74,.95,r));
+          }
+          lay(o,c,inside);
+        }
+        // wick
+        float wy=(p.y-TOP+.004)/.034, wx=.0035*sin(max(wy,0.)*2.6);
+        float wick=smoothstep(.0026+px,.0026-px*.5,abs(p.x-wx))*step(0.,wy)*smoothstep(1.02,.96,wy);
+        float ember=smoothstep(.62,1.,wy)*max(uFlame*.9,exp(-uOut*.9));
+        lay(o,mix(vec3(.05,.025,.02)+L*vec3(.12,.04,.01),vec3(1.,.36,.08),ember),wick);
+
+        // flame
+        float tall=.185*(.93+.09*fl)*sqrt(max(uFlame,0.))*(1.-.22*min(abs(uLean),1.4)), t=(p.y-TOP-.016)/max(tall,.001);
+        if(t>0.&&t<1.&&uFlame>.01){
+          float cx=uLean*.105*pow(t,1.55)+(noise(vec2(t*2.2-uTime*2.4,1.))-.5)*.017*t*t, hw=.058*pow(t,.46)*pow(1.-t,.80)*(.55+.45*uFlame), q=abs(p.x-cx)/max(hw,.0004);
+          float body=smoothstep(1.,.38,q)*smoothstep(0.,.07,t);
+          vec3 c=mix(vec3(1.,.36,.05),vec3(1.,.74,.30),smoothstep(1.,.62,q)); c=mix(c,vec3(1.,.95,.76),smoothstep(.80,.18,q)*smoothstep(.16,.42,t)*smoothstep(1.05,.55,t));
+          float low=smoothstep(.27,.06,t); c=mix(c,vec3(.20,.30,.92)*.75,low*smoothstep(.15,.9,q)*.85);
+          float dark=smoothstep(.6,.0,q)*smoothstep(.30,.10,t); c=mix(c,vec3(.62,.27,.08),dark*.75);
+          lay(o,c,body*mix(1.,.60,max(low,dark))*min(1.,uFlame*1.6));
+        }
+        // smoke after it is put out
+        if(uOut<7.){
+          float y=p.y-TOP-.03, rise=uOut*.13, s=smoothstep(rise,rise-.10,y)*step(0.,y);
+          float x=p.x-wx-(noise(vec2(y*7.-uTime*.9,4.))-.5)*.16*min(y*3.2,1.)-(noise(vec2(y*19.-uTime*1.7,7.))-.5)*.035*min(y*4.,1.), w=.0028+y*.040;
+          float a=(exp(-x*x/(w*w))*.5+exp(-(x-w*.9*sin(y*22.-uTime*1.2))*(x-w*.9*sin(y*22.-uTime*1.2))/(w*w*.12))*.35)*s*smoothstep(0.,.25,uOut)*smoothstep(6.5,2.5,uOut)*exp(-y*3.2);
+          o.rgb+=vec3(.62,.58,.60)*a*.55; o.a=max(o.a,a*.5);
+        }
+        gl_FragColor=vec4(o.rgb,min(o.a,1.))*uCandle;
+      }` }));
+  candle.frustumCulled = false; candle.renderOrder = 20; candle.visible = false; scene.add(candle);
 
   /* ---------- layout ---------- */
   const base = { s: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 };
   let W = 1, H = 1, visW = 1, visH = 1;
   const toWorld = (x, y) => [(x / W - .5) * visW, -(y / H - .5) * visH];
-  function resize(slot) {
-    W = innerWidth; H = innerHeight;
+  let slotNow = null;
+  function resize(slot) { slotNow = slot; fit(innerWidth, innerHeight, slot, ratio); }
+  function fit(w, h, slot, ratio) {
+    W = w; H = h; U.uAspect.value = W / H;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix();
     visH = 2 * Math.tan(FOV * Math.PI / 360) * CAM; visW = visH * W / H;
@@ -517,6 +582,19 @@ window.makeScene = function (canvas, reduced) {
       const i = shellN++ % SHELLS; shells[i].set(x, y, -1.5, 0); shellHue[i].set(...HUES[hue], size * Math.min(1, visW / 9 + .35)); fire.visible = true;
     },
     get starAt() { return [star.position.x, star.position.y]; },
+    /* Draw the lit tree by itself at w by h pixels, inside `slot`, and hand the canvas to `use`. The screen never shows it. */
+    portrait(w, h, slot, use) {
+      const want = { uTree: 1, uShow: 1, uLit: 1, uFrame: 0, uNight: 1, uScroll: 0, uVel: 0, uSpin: .4, uFlash: 0, uStorm: 0, uCandle: 0, uStar: Math.max(.45, U.uStar.value) };
+      const kept = {}, z = { ...zoom }, spun = spinV, to = scrollTo, light = api.light, burst = U.uBurst.value.z, on = U.uPtr.value.z;
+      for (const k in want) { kept[k] = U[k].value; U[k].value = want[k]; }
+      Object.assign(zoom, { z: 1, x: 0, y: 0 }); spinV = scrollTo = 0; plain = api.light = true; U.uBurst.value.z = 9; U.uPtr.value.z = 0;
+      try { fit(w, h, slot, 1); render(0); use(canvas); }
+      finally {
+        for (const k in want) U[k].value = kept[k];
+        Object.assign(zoom, z); spinV = spun; scrollTo = to; plain = false; api.light = light; U.uBurst.value.z = burst; U.uPtr.value.z = on;
+        resize(slotNow); render(0);
+      }
+    },
     light: false,                                      // true while the wish form is open: draw every other frame
     render,
   };
@@ -538,6 +616,7 @@ window.makeScene = function (canvas, reduced) {
     U.uPuff.value += dt; if (U.uPuff.value > 3.2) puff.visible = false;
     const p = U.uPtr.value, e = 1 - Math.exp(-dt * 9);
     p.x += (ptr.x - p.x) * e; p.y += (ptr.y - p.y) * e; p.z += (ptr.on - p.z) * (1 - Math.exp(-dt * 5));
+    U.uOut.value += dt; candle.visible = U.uCandle.value > .002;
     if (night !== U.uNight.value) { night = U.uNight.value; renderer.toneMappingExposure = 1.15 - night * .25; key.intensity = 2.6 - night * 1.2; }
 
     const t = U.uTime.value, wT = U.uTree.value, s = U.uScale.value, at = U.uAt.value, show = U.uShow.value, c = Math.cos(U.uSpin.value), n = Math.sin(U.uSpin.value);
@@ -576,7 +655,7 @@ window.makeScene = function (canvas, reduced) {
       trunk.position.set(at.x, at.y - (TREE_H / 2 + .2) * s, 0); trunk.scale.setScalar(Math.max(1e-4, s * g));
       shade.position.set(at.x, at.y - (TREE_H / 2 + .72) * s, -.6); shade.scale.set(7.4 * s, 1.25 * s, 1);
     }
-    for (const b of balls) if (b.lit) b.lit.face.visible = b.lit.aura.visible = there;
+    for (const b of balls) if (b.lit) b.lit.face.visible = b.lit.aura.visible = there && !plain;
     const h = rung?.hit;
     glint.visible = !!(there && h && h.t < .9);
     if (glint.visible) { glint.position.set(rung.w[0] - rung.size * s * .3, rung.w[1] + rung.size * s * .35, rung.w[2] + rung.size * s * 1.1); glint.scale.setScalar(rung.size * s * (6 + h.t * 3)); glint.rotation.z = h.t * .5; glint.material.uniforms.uK.value = Math.sin(Math.min(1, h.t / .9) * Math.PI); }

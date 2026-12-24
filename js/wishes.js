@@ -166,27 +166,83 @@ $('del-yes').onclick = async () => {
     await Store.remove(w.id);
     all = all.filter(x => x.id !== w.id); showCount(); dress();
     if ($('del').open) $('del').close();
-    draw(); $('say').textContent = 'Your wish was deleted';
+    $('open-lantern').close(); draw(); $('say').textContent = 'Your wish was deleted';
   } catch (e) {
     $('del-err').textContent = !navigator.onLine ? 'You are offline. Try again when you are back online.' : e.why === 'key' ? 'This phone can no longer delete that wish. Ask a TYG leader to remove it.' : 'It was not deleted. Please try again.';
     $('del-yes').disabled = false; $('del-yes').textContent = 'Try again';
   }
 };
 
+/* ---------- hearts: one from each phone for each wish, and everyone sees the number ---------- */
+let heartsAt = -1;                                     // when a heart was last being sent; a list asked for before that is out of date
+const want = new Map();                                // wish id: what this phone asked for and has not yet been told about
+const find = id => all.find(w => w.id === id);
+const many = n => `${n} ${n === 1 ? 'heart' : 'hearts'}`;
+function paintHeart(box) {
+  for (const b of box.querySelectorAll('.heart')) {
+    const w = find(b.dataset.id); if (!w) continue;
+    const mine = Store.mine(w), on = want.has(w.id) ? want.get(w.id) : Store.loved(w.id), n = Math.max(on ? 1 : 0, (w.hearts || 0) + (want.has(w.id) ? on - Store.loved(w.id) : 0));
+    b.hidden = w.hearts === null || mine && !n;        // hidden until the sheet can keep hearts
+    b.disabled = mine; b.classList.toggle('on', on || mine);
+    b.lastChild.textContent = n || '';
+    if (mine) { b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', `${many(n)} on your wish`); }
+    else { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', n ? `Love this wish. ${many(n)}` : 'Love this wish'); }
+    b.closest('.card').style.setProperty('--love', b.hidden ? 0 : Math.min(1, n / 6 + (n ? .25 : 0)));
+  }
+}
+const paintHearts = () => { paintHeart(document); };
+async function love(id, b) {
+  const busyNow = want.has(id), on = !(busyNow ? want.get(id) : Store.loved(id));
+  want.set(id, on); paintHearts();
+  if (on) {
+    const r = b.getBoundingClientRect();
+    App.scene?.burst(r.left + r.width / 2, r.top + r.height / 2); App.chime?.(4); App.chime?.(7, .12);
+    gsap.fromTo(b.firstChild, { scale: .6 }, { scale: 1, duration: D(.9), ease: 'elastic.out(1,.45)' });
+    gsap.fromTo(b.closest('.card'), { '--beat': 1 }, { '--beat': 0, duration: D(1.6), ease: 'power2.out' });
+  }
+  if (busyNow) return;                                 // the call already on its way sends the latest choice when it returns
+  try {
+    while (want.has(id) && want.get(id) !== Store.loved(id)) {
+      const n = await Store.heart(id, want.get(id)), w = find(id); if (w) w.hearts = n;
+    }
+  } catch (e) { App.cheer(e.why === 'gone' ? 'That wish was taken down' : 'Your heart was not sent', e.why === 'gone' ? '' : navigator.onLine ? 'Please try again in a minute' : 'You are offline', 3500); }
+  want.delete(id); heartsAt = performance.now(); paintHearts();
+}
+/* On the home page, tell the sender when their wishes were loved */
+function heartsWaiting() {
+  if (App.view !== 'home' || body.classList.contains('free') || body.classList.contains('touring') || waiting) return false;
+  let seen = {}; try { seen = JSON.parse(store.get('tyg-hearts')) || {}; } catch (e) {}
+  const mine = all.filter(w => w.hearts && Store.mine(w)), fresh = mine.filter(w => w.hearts > (seen[w.id] || 0));
+  if (!fresh.length) return false;
+  const n = fresh.reduce((s, w) => s + w.hearts - (seen[w.id] || 0), 0);
+  store.set('tyg-hearts', JSON.stringify(Object.fromEntries(mine.map(w => [w.id, w.hearts]))));
+  tag(`Your ${fresh.length === 1 ? 'wish' : 'wishes'} got ${many(n)}`, () => readOne(fresh[0]), 12000);
+  return true;
+}
+App.wishes = { all: () => all, card: w => make(w, true) };
+
 /* ---------- reading ---------- */
 let shown = [], cards = [], index = 0, jumpTo = null, list = store.get('tyg-read') === 'list';
 const date = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long' });
-function make(w) {
+function acts(w) {
+  const row = document.createElement('div'), put = (cls, text, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.onclick = act; row.append(b); return b; };
+  row.className = 'acts';
+  const h = put('heart', '', () => love(w.id, h)); h.dataset.id = w.id;
+  h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C6.500 16 3.300 12.900 3.300 9.200a4.600 4.600 0 0 1 8.700-2.100 4.600 4.600 0 0 1 8.700 2.100c0 3.700-3.200 6.800-8.700 11.100z"/></svg><span></span>';
+  if (App.shareCard) put('text', 'Share', () => App.shareCard(w));
+  if (Store.mine(w)) put('text last', 'Delete my wish', () => askDelete(w));
+  return row;
+}
+function make(w, bare) {
   const c = document.createElement('article'), add = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; c.append(n); return n; };
   c.className = 'card';
   add('p', 'for', w.to ? 'For ' + w.to : 'For everyone');
   add('p', 'words' + (w.text.length < 90 ? ' short' : ''), w.text);
   add('p', 'by', w.from);
   if (w.at) add('p', 'when', date.format(w.at));
-  if (Store.mine(w)) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'del'; b.textContent = 'Delete my wish';
-    b.onclick = () => askDelete(w); c.append(b);
-  }
+  c.append(acts(w));
+  paintHeart(c);
+  if (bare) return c;
   const s = document.createElement('div'); s.className = 'slide'; s.append(c);
   if (wrapped.has(w.id)) wrap(w, s, c);
   return s;
@@ -197,7 +253,7 @@ function draw(keep) {
   const mine = q ? all.filter(w => w.to && has(w.to)) : all, by = q ? all.filter(w => !(w.to && has(w.to)) && has(w.from)) : [];
   wrapped = new Set(q ? mine.filter(w => isFor(w, q) && !opened.has(w.id)).map(w => w.id) : []);
   shown = [...mine, ...by];
-  deck.replaceChildren(...shown.map(make)); cards = [...deck.children];
+  deck.replaceChildren(...shown.map(w => make(w))); cards = [...deck.children];
   $('tell').textContent = q && shown.length ? [`${mine.length} for ${q}`, by.length ? `${by.length} written by ${q}` : ''].filter(Boolean).join(', ') : '';
   const none = !shown.length;
   $('empty').hidden = !none; deck.hidden = none; $('deckbar').hidden = none;
@@ -209,7 +265,7 @@ function draw(keep) {
     b.onclick = () => failed && !q ? load() : App.open('wish');
   }
   $('wishes').classList.toggle('list', list);
-  $('mode').textContent = list ? 'View as cards' : 'View as list';
+  $('mode').textContent = list ? 'Cards' : 'List'; $('mode').setAttribute('aria-label', list ? 'View as cards' : 'View as a list');
   const at = Math.max(0, shown.findIndex(w => w.id === id));
   index = -1; go(at, false); where();
 }
@@ -247,6 +303,7 @@ $('mode').onclick = () => {
 let typing; $('q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(draw, 160); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } });
 addEventListener('keydown', e => { if (App.view === 'wishes' && !list && e.target !== $('q') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); go(index + (e.key === 'ArrowRight' ? 1 : -1)); } });
+$('to-lanterns').onclick = () => App.open('lanterns');
 hooks.open.push((name, from) => {
   gsap.to($('line'), { opacity: name === 'wishes' ? 1 : 0, duration: D(.4) });
   if (name !== 'wishes') return;
@@ -267,14 +324,17 @@ const key = l => l.map(w => w.id + (w.can ? '+' : '')).join();
 async function load(quiet) {
   if (loading || busy) return;
   loading = true; failed = false;
-  const before = all; if (!quiet && !all.length) draw();
+  const before = all, asked = performance.now(); if (!quiet && !all.length) draw();
   let next = null;
   try { next = await Store.list(); } catch (e) { failed = true; }
   loading = false; if (next) sure = true;
-  if (!next || key(next) === key(before)) { if (!all.length && App.view === 'wishes') draw(); if (next) { dress(); showCount(); giftsWaiting(); } return; }
+  if (next && (want.size || asked < heartsAt)) for (const w of next) { const o = find(w.id); if (o && w.hearts !== null) w.hearts = o.hearts ?? w.hearts; }
+  else if (next) for (const w of next) { const o = find(w.id); if (o) o.hearts = w.hearts; }
+  if (next) paintHearts();
+  if (!next || key(next) === key(before)) { if (!all.length && App.view === 'wishes') draw(); if (next) { dress(); showCount(); heartsWaiting() || giftsWaiting(); } return; }
   if (before !== all) return;                          // a wish was sent meanwhile: the next check picks it up
   const known = new Set(all.map(w => w.id)), fresh = next.filter(w => !known.has(w.id)).length;
-  all = next; showCount(); dress(); giftsWaiting();
+  all = next; showCount(); dress(); heartsWaiting() || giftsWaiting();
   if (App.view !== 'wishes') return;
   if (!quiet || !shown.length || !fresh) return draw(true);
   $('fresh').hidden = false; $('fresh').textContent = fresh === 1 ? 'Show 1 new wish' : `Show ${fresh} new wishes`;

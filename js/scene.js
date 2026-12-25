@@ -328,7 +328,7 @@ window.makeScene = function (canvas, reduced) {
   aurora.renderOrder = -3; aurora.frustumCulled = false; aurora.visible = false; scene.add(aurora);
 
   /* ---------- the cross: a dark silhouette behind the tree, with a low warm light behind it ---------- */
-  const CROSS = [2.05, 2.7, 5.0, .22];   // beam height, half span, top, half width
+  const CROSS = [3.62, 2.05, 5.0, .2];   // beam height, half span, top, half width
   const cross = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ ...glow,
     uniforms: { ...U, uBox: { value: new T.Vector4() }, uArm: { value: new T.Vector4() } },
     vertexShader: 'uniform vec4 uBox; varying vec2 v; void main(){ v=mix(uBox.xy,uBox.zw,uv); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -340,7 +340,7 @@ window.makeScene = function (canvas, reduced) {
         float px=fwidth(d), body=smoothstep(px,-px,d);
         float low=smoothstep(foot,foot+2.6,v.y);           // the foot fades into the dark under the tree
         float r=length((v-vec2(0.,uArm.x))*vec2(.8,.62));
-        vec2 e=min(v-uBox.xy,uBox.zw-v); float edge=smoothstep(0.,1.1,min(e.x,e.y));
+        vec2 e=min(v-uBox.xy,uBox.zw-v); float edge=smoothstep(0.,2.4,e.x)*smoothstep(0.,2.4,e.y);
         float light=(exp(-r*r*.16)*.30+exp(-max(d,0.)*1.5)*.10*low)*edge*(.95+.05*sin(uTime*.5));
         float rim=smoothstep(.03,0.,abs(d))*low*.16*exp(-r*.2);
         float on=uTree*uShow*mix(.35,1.,uLit);
@@ -521,9 +521,9 @@ window.makeScene = function (canvas, reduced) {
     visH = 2 * Math.tan(FOV * Math.PI / 360) * CAM; visW = visH * W / H;
     U.uPx.value = H * ratio * 1.2;
     const sw = slot.width / W * visW, sh = slot.height / H * visH;
-    const s = base.s = Math.min(sh / (TREE_H + 2.1), sw / (TREE_R * 2 + .3), 1.5);
+    const s = base.s = Math.min(sh / (CROSS[2] + TREE_H / 2 + .9), sw / (TREE_R * 2 + .3), 1.5);
     const [x, y] = toWorld(slot.left + slot.width / 2, slot.top + slot.height / 2);
-    base.x = x; base.y = y - .02 * s; place();
+    base.x = x; base.y = Math.min(y - .02 * s, y + sh / 2 - (CROSS[2] + .05) * s); place();   // the cross stays below the words above it
     aurora.position.set(0, visH * .32, -3); aurora.scale.set(visW * 1.6, visH * .78, 1);
   }
   function place() { U.uScale.value = base.s * zoom.z; U.uAt.value.set(base.x * zoom.z + zoom.x, base.y * zoom.z + zoom.y, 0); }

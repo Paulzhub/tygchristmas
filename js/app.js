@@ -149,6 +149,8 @@ addEventListener('touchmove', e => { if (view !== 'home') scene?.point(e.touches
 for (const x of ['touchend', 'touchcancel']) addEventListener(x, () => scene?.point(0, 0, false), { passive: true });
 addEventListener('wheel', e => scene?.spin(e.deltaY * .006), { passive: true });
 
+// the space for the tree changes when a line of words above it comes or goes
+if (window.ResizeObserver) new ResizeObserver(() => scene?.resize(slotRect())).observe($('slot'));
 let rt;
 addEventListener('resize', () => {
   scene?.resize(slotRect());

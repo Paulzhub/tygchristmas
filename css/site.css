@@ -63,6 +63,9 @@ h2:focus,.card:focus,#deck:focus{outline:0}
 .night #theme .sun{opacity:0;transform:rotate(90deg) scale(.3)}
 #close{visibility:hidden;opacity:0}
 #tools{position:absolute;left:0;top:0;display:flex;gap:10px;transition:opacity .5s var(--ease),visibility .5s}
+/* Lit while it waits for a shake, and while the storm blows */
+#storm{transition:background .4s var(--ease),color .4s var(--ease),box-shadow .4s var(--ease)}
+#storm[aria-pressed=true]{color:#3a1020;background:linear-gradient(140deg,#ffe0cb,#d9946e);box-shadow:0 0 0 3px #e6a98a66,0 0 22px 4px #e6a98a99}
 #sound path{transition:opacity .3s var(--ease)}
 #sound .a,#sound[aria-pressed=true] .b{opacity:0}#sound[aria-pressed=true] .a{opacity:1}
 #tools{gap:8px}

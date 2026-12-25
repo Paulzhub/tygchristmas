@@ -11,8 +11,9 @@ App.cheer = (title, text = '', ms = 6000) => {
   const c = $('cheer'); clearTimeout(cheerTimer);
   c.children[0].textContent = title; c.children[1].textContent = text;
   gsap.fromTo(c, { y: 24 }, { y: 0, autoAlpha: 1, duration: D(.7), ease: 'power3.out', overwrite: true });
-  cheerTimer = setTimeout(() => gsap.to(c, { autoAlpha: 0, y: -14, duration: D(.6), overwrite: true }), ms);
+  cheerTimer = setTimeout(hideCheer, ms);
 };
+function hideCheer() { clearTimeout(cheerTimer); gsap.to($('cheer'), { autoAlpha: 0, y: -14, duration: D(.6), overwrite: true }); }
 
 /* ---------- celebrations wait their turn until the tree is in view ---------- */
 const queue = []; let restUntil = 0;
@@ -113,34 +114,46 @@ function midnight(y) {
   }
 }
 
-/* ---------- snowstorm: the snowflake button, or shaking the phone ---------- */
-let gale = null;
+/* ---------- snowstorm: the snowflake button waits for one shake of the phone ---------- */
+/* '' is off, 'waiting' is ready for a shake, 'blowing' is the storm itself. The button stays lit until it is off again. */
+let storm = '', jolts = [], prev = null, noShake;
+function setStorm(now) {
+  storm = now; clearTimeout(noShake);
+  const b = $('storm'); b.setAttribute('aria-pressed', !!now);
+  b.setAttribute('aria-label', now === 'waiting' ? 'Cancel the snowstorm' : now ? 'Snowstorm' : 'Start a snowstorm');
+}
 function snowstorm() {
-  const s = App.scene; if (!s || gale?.isActive()) return;
-  App.coverInSnow();
-  if (reduced()) return;
+  const s = App.scene; if (!s) return setStorm('');
+  if (storm) hideCheer();                              // the words asking for a shake
+  setStorm('blowing'); App.coverInSnow();
+  if (reduced()) return setStorm('');
   s.spin(2.4);
   [7, 5, 6, 3, 4, 1].forEach((n, i) => App.chime(n, i * .16, .07));
-  gale = gsap.timeline().to(s.U.uStorm, { value: 1, duration: 1.1, ease: 'power2.out' }).to(s.U.uStorm, { value: 0, duration: 3.2, ease: 'power1.in' }, 4.2);
+  gsap.timeline({ onComplete: setStorm, onCompleteParams: [''] }).to(s.U.uStorm, { value: 1, duration: 1.1, ease: 'power2.out' }).to(s.U.uStorm, { value: 0, duration: 3.2, ease: 'power1.in' }, 4.2);
 }
-let jolts = [], prev = null, asked = false;
 addEventListener('devicemotion', e => {                // Android sends this straight away, an iPhone only after the question below
   const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
-  if (prev) {
+  if (prev && storm === 'waiting') {
     const t = performance.now(), j = Math.abs(a.x - prev[0]) + Math.abs(a.y - prev[1]) + Math.abs(a.z - prev[2]);
-    if (j > 16) { jolts = jolts.filter(q => t - q < 900); jolts.push(t); if (jolts.length >= 4 && treeInView()) { jolts = []; snowstorm(); } }
+    if (j > 16) { jolts = jolts.filter(q => t - q < 900); jolts.push(t); if (jolts.length >= 4 && treeInView()) snowstorm(); }
   }
   prev = [a.x, a.y, a.z];
 });
 $('storm').onclick = async () => {
-  if (!asked && matchMedia('(pointer:coarse)').matches) {
-    asked = true;
-    let ok = !!prev;
-    if (!ok) try { ok = await window.DeviceMotionEvent?.requestPermission?.() === 'granted'; } catch (e) {}
-    if (ok) App.cheer('Now shake your phone', 'Shake it any time for a snowstorm', 3500);
-  }
-  snowstorm();
+  if (storm === 'blowing') return;
+  if (storm) { setStorm(''); return App.cheer('Snowstorm cancelled', '', 2000); }
+  if (!matchMedia('(pointer:coarse)').matches) return snowstorm();   // a computer can't be shaken
+  jolts = []; prev = null; setStorm('waiting');
+  let answer = 'granted';
+  try { answer = await window.DeviceMotionEvent?.requestPermission?.() ?? answer; } catch (e) { answer = 'denied'; }
+  if (storm !== 'waiting') return;
+  if (answer !== 'granted') { setStorm(''); return App.cheer('Shaking is not allowed yet', 'Close this page fully, open it again and allow motion', 5000); }
+  App.cheer('Now shake your phone', 'One good shake starts the snowstorm', 60000);   // stays until the shake, a second press, or another page
+  noShake = setTimeout(() => { if (storm === 'waiting' && !prev) snowstorm(); }, 2500);   // no motion sensor on this device
 };
+
+const stopWaiting = () => { if (storm === 'waiting') { setStorm(''); hideCheer(); } };
+hooks.open.push(stopWaiting); hooks.mode.push(m => { if (m) stopWaiting(); });
 
 /* ---------- the golden bauble ---------- */
 hooks.secret.push(() => {

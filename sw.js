@@ -1,6 +1,6 @@
 /* Keeps the site's own files on the phone so it opens offline. Wishes are never stored here.
    Pages and scripts come from the network first, so an update shows on the next visit. */
-const CACHE = 'tyg-christmas-3';
+const CACHE = 'tyg-christmas-4';
 const FILES = ['./', 'css/site.css', 'js/theme.js', 'js/config.js', 'js/store.js', 'js/scene.js', 'js/app.js', 'js/tree-touch.js', 'js/wishes.js', 'js/ink.js', 'js/goals.js', 'js/card.js', 'js/candle.js', 'js/lanterns.js', 'js/install.js', 'js/tour.js',
   'vendor/gsap.min.js', 'vendor/three.min.js', 'fonts/hind-400.woff2', 'fonts/hind-500.woff2', 'fonts/hind-600.woff2', 'fonts/marcellus-400.woff2',
   'manifest.webmanifest', 'icons/icon-192.png'];

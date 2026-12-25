@@ -27,6 +27,7 @@ People can delete their own wish from the phone that sent it: each wish carries 
 | `index.html` | text and page structure |
 | `css/site.css` | colours, type and layout |
 | `js/app.js` | loading, themes and page changes |
+| `js/nativity.js`, `art/` | the nativity on the loading screen: figures from particles, star and rays |
 | `js/scene.js` | tree, named baubles, star, dust and snow |
 | `js/tree-touch.js` | touch play on the home page, and chimes |
 | `js/wishes.js` | the form, lighting a bauble, and reading wishes |

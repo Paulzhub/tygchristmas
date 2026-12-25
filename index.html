@@ -20,15 +20,17 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="TYG Christmas">
 <link rel="preload" href="fonts/marcellus-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="art/nativity.webp" as="image" type="image/webp">
 <script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body class="loading">
 
-<div id="loader" role="status" aria-label="Loading TYG Christmas">
+<div id="loader" role="status" aria-label="TYG Christmas is opening. Mary, Joseph, shepherds, wise men and animals gather around baby Jesus in a manger, and light from a star comes down to Him.">
   <p class="word" data-t="TYG CHRISTMAS" aria-hidden="true">TYG CHRISTMAS</p>
   <div class="hair"><i></i></div>
 </div>
+<button type="button" id="crib-skip" hidden>Skip</button>
 
 <div id="sky" aria-hidden="true"></div>
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -205,6 +207,7 @@
 <script src="vendor/three.min.js" async id="three-js"></script>
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
+<script src="js/nativity.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/app.js"></script>
 <script src="js/tree-touch.js"></script>

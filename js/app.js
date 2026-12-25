@@ -226,17 +226,18 @@ async function start() {
   });
   if (show) {
     body.classList.add('crib');
-    let seen = false;
-    try { seen = localStorage.getItem('tyg-crib') === '1'; } catch (e) {}
     const skip = $('crib-skip');
-    if (seen) { skip.hidden = false; gsap.from(skip, { opacity: 0, duration: D(1), delay: D(1) }); }
+    skip.hidden = false; gsap.from(skip, { opacity: 0, duration: D(.8), delay: D(.3) });
+    skip.addEventListener('pointerdown', () => {       // if Skip goes away mid-tap, the tap must not press the button that takes its place
+      const stop = e => { if (e.target !== skip) { e.stopPropagation(); e.preventDefault(); } };
+      addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 700);
+    });
     await new Promise(done => {
       show.call(done, null, 'leave');
       skip.onclick = () => { skip.onclick = null; if (show.time() < show.labels.leave) show.tweenTo('leave', { duration: D(1), ease: IO, onComplete: () => { done(); show.play(); } }); };
       show.play();
     });
     gsap.to(skip, { autoAlpha: 0, duration: D(.4) });
-    try { localStorage.setItem('tyg-crib', '1'); } catch (e) {}
   }
 
   const first = fromHash(), o = gsap.timeline(), late = show ? 1.5 : 0;   // the figures go first, then the page arrives

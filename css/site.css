@@ -42,7 +42,7 @@ h2:focus,.card:focus,#deck:focus{outline:0}
 #loader{place-content:end center;gap:clamp(10px,1.600vh,18px);padding-bottom:calc(max(22px,3.400vh) + var(--bottom))}
 #loader .word{font-size:clamp(20px,min(6.400vw,4.200vh),44px)}
 .loading #gl,.crib #gl{z-index:51}
-#crib-skip{position:fixed;left:max(16px,3vw);top:calc(18px + var(--top));z-index:52;min-height:44px;padding:0 18px;border-radius:22px;color:#f8efec;background:#3a142499;box-shadow:inset 0 0 0 1px #ffffff2e}
+#crib-skip{position:fixed;left:max(16px,3vw);top:calc(18px + var(--top));z-index:52;min-height:48px;padding:0 22px;border-radius:24px;font-weight:600;color:#fff;background:#3a1424e6;box-shadow:inset 0 0 0 1.5px #ffffff80,0 4px 16px #0007}
 
 /* Backdrop */
 #sky{position:fixed;inset:0;background:radial-gradient(ellipse 90% 75% at 50% 42%,var(--bg),var(--bg2))}

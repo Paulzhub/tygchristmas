@@ -692,7 +692,7 @@ window.makeScene = function (canvas, reduced) {
       }
       const g = step(wT, .3, 1) * show;
       star.position.set(at.x, at.y + (TREE_H / 2 + .42) * s, .05);
-      star.rotation.y = still ? .35 : Math.sin(t * .5) * .35 + spinV * .1;
+      star.rotation.y = U.uSpin.value;                    // fixed to the tree, so it turns with it
       star.scale.setScalar(Math.max(1e-4, s * .92 * g * opening.star));
       if (crib) {
         const k = opening.k; star.position.x += (opening.sx - star.position.x) * k; star.position.y += (opening.sy - star.position.y) * k + Math.sin(k * Math.PI) * .25;

@@ -252,9 +252,9 @@ window.makeScene = function (canvas, reduced) {
 
   // the star's glow
   const halo = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    uniforms: { ...U, uHere: { value: 1 } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'uniform float uNight,uLit,uTree,uShow,uFlash,uStar,uTime; varying vec2 v; void main(){ float r=length(v), t=atan(v.y,v.x), ray=pow(abs(cos(t*4.+uTime*.12)),26.)+.7*pow(abs(cos(t*6.-uTime*.09)),40.), a=(pow(max(0.,1.-r),2.8)*(1.+uStar*.7)+uStar*ray*pow(max(0.,1.-r),2.)*.75)*smoothstep(.85,1.,uLit)*uTree*uShow*(1.+uFlash)*mix(.35,.6,uNight); gl_FragColor=vec4(vec3(1.,.77,.4)*a,a*mix(.9,.15,uNight)); }',
+    fragmentShader: 'uniform float uNight,uLit,uTree,uShow,uFlash,uStar,uTime,uHere; varying vec2 v; void main(){ float r=length(v), t=atan(v.y,v.x), ray=pow(abs(cos(t*4.+uTime*.12)),26.)+.7*pow(abs(cos(t*6.-uTime*.09)),40.), a=(pow(max(0.,1.-r),2.8)*(1.+uStar*.7)+uStar*ray*pow(max(0.,1.-r),2.)*.75)*smoothstep(.85,1.,uLit)*uTree*uShow*uHere*(1.+uFlash)*mix(.35,.6,uNight); gl_FragColor=vec4(vec3(1.,.77,.4)*a,a*mix(.9,.15,uNight)); }',
   }));
   halo.renderOrder = 1; scene.add(halo);
 
@@ -330,9 +330,9 @@ window.makeScene = function (canvas, reduced) {
   /* ---------- the cross: a dark silhouette behind the tree, with a low warm light behind it ---------- */
   const CROSS = [3.62, 2.05, 5.0, .2];   // beam height, half span, top, half width
   const cross = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ ...glow,
-    uniforms: { ...U, uBox: { value: new T.Vector4() }, uArm: { value: new T.Vector4() } },
+    uniforms: { ...U, uBox: { value: new T.Vector4() }, uArm: { value: new T.Vector4() }, uHere: { value: 1 } },
     vertexShader: 'uniform vec4 uBox; varying vec2 v; void main(){ v=mix(uBox.xy,uBox.zw,uv); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform float uTime,uNight,uTree,uShow,uLit; uniform vec4 uBox,uArm; varying vec2 v;
+    fragmentShader: `uniform float uTime,uNight,uTree,uShow,uLit,uHere; uniform vec4 uBox,uArm; varying vec2 v;
       float box(vec2 p,vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.))+min(max(d.x,d.y),0.); }
       void main(){                                         // uArm: beam height, half span, top, half width
         float foot=uBox.y+1.2, mid=(uArm.z+foot)*.5, w=uArm.w;
@@ -343,7 +343,7 @@ window.makeScene = function (canvas, reduced) {
         vec2 e=min(v-uBox.xy,uBox.zw-v); float edge=smoothstep(0.,2.4,e.x)*smoothstep(0.,2.4,e.y);
         float light=(exp(-r*r*.16)*.30+exp(-max(d,0.)*1.5)*.10*low)*edge*(.95+.05*sin(uTime*.5));
         float rim=smoothstep(.03,0.,abs(d))*low*.16*exp(-r*.2);
-        float on=uTree*uShow*mix(.35,1.,uLit);
+        float on=uTree*uShow*uHere*mix(.35,1.,uLit);
         vec3 warm=mix(vec3(.96,.66,.42),vec3(.86,.68,.58),uNight);
         vec3 dark=mix(vec3(.36,.17,.20),vec3(.035,.008,.018),uNight);
         float cover=body*low*mix(.62,.94,uNight), la=(light*(1.-body)+rim)*mix(.55,1.,uNight);
@@ -509,7 +509,7 @@ window.makeScene = function (canvas, reduced) {
   candle.frustumCulled = false; candle.renderOrder = 20; candle.visible = false; scene.add(candle);
 
   /* ---------- layout ---------- */
-  const base = { s: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 };
+  const base = { s: 1, x: 0, y: 0 }, home = { s: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 };
   let W = 1, H = 1, visW = 1, visH = 1;
   const toWorld = (x, y) => [(x / W - .5) * visW, -(y / H - .5) * visH];
   let slotNow = null;
@@ -521,12 +521,28 @@ window.makeScene = function (canvas, reduced) {
     visH = 2 * Math.tan(FOV * Math.PI / 360) * CAM; visW = visH * W / H;
     U.uPx.value = H * ratio * 1.2;
     const sw = slot.width / W * visW, sh = slot.height / H * visH;
-    const s = base.s = Math.min(sh / (CROSS[2] + TREE_H / 2 + .9), sw / (TREE_R * 2 + .3), 1.5);
+    const s = home.s = Math.min(sh / (CROSS[2] + TREE_H / 2 + .9), sw / (TREE_R * 2 + .3), 1.5);
     const [x, y] = toWorld(slot.left + slot.width / 2, slot.top + slot.height / 2);
-    base.x = x; base.y = Math.min(y - .02 * s, y + sh / 2 - (CROSS[2] + .05) * s); place();   // the cross stays below the words above it
+    home.x = x; home.y = Math.min(y - .02 * s, y + sh / 2 - (CROSS[2] + .05) * s);   // the cross stays below the words above it
+    if (crib) stable();
+    place();
     aurora.position.set(0, visH * .32, -3); aurora.scale.set(visW * 1.6, visH * .78, 1);
   }
-  function place() { U.uScale.value = base.s * zoom.z; U.uAt.value.set(base.x * zoom.z + zoom.x, base.y * zoom.z + zoom.y, 0); }
+  /* On the loading screen the figures stand in front of the tree, and the star is up in the sky */
+  let crib = null;
+  const opening = { k: 0, cross: 1, star: 1, s: 1, x: 0, y: 0, sx: 0, sy: 0 };   // k: 1 on the loading screen, 0 at home
+  function stable() {
+    const tall = W / H < .8, u = visH / H, wide = tall ? Math.min(W * 1.04, H * .64) : Math.min(H * .84, W * .7), high = wide * 1100 / 1800, foot = H - Math.max(H * .112, 82);
+    const top = H * (tall ? .165 : .09), under = foot - high * .40, o = opening;
+    o.s = Math.min((under - top) * u / (CROSS[2] + TREE_H / 2 + .9), W * u / (TREE_R * 2 + .3));
+    o.x = 0; o.y = toWorld(0, top)[1] - (CROSS[2] + .05) * o.s;
+    [o.sx, o.sy] = toWorld(tall ? W * .8 : W / 2 + Math.min(H * .42, W * .36), H * (tall ? .115 : .14));
+    crib.place(0, toWorld(0, foot)[1], wide * u, o.sx, o.sy, visW / 2, visH / 2);
+  }
+  function place() {
+    for (const k of ['s', 'x', 'y']) base[k] = home[k] + (opening[k] - home[k]) * (crib ? opening.k : 0);
+    U.uScale.value = base.s * zoom.z; U.uAt.value.set(base.x * zoom.z + zoom.x, base.y * zoom.z + zoom.y, 0);
+  }
   /* Settle the copper dust around a rectangle given in screen pixels */
   function garland(r) {
     const [x0, y0] = toWorld(r.left, r.top), [x1, y1] = toWorld(r.right, r.bottom), w = x1 - x0, h = y0 - y1, total = 2 * (w + h);
@@ -548,6 +564,10 @@ window.makeScene = function (canvas, reduced) {
     spin(v) { spinV = clamp(spinV + v, -6, 6); },
     scroll(y, v) { scrollTo = y / H * 2.2; U.uVel.value += (clamp(v / 40, -1, 1) - U.uVel.value) * .3; },
     zoom, toWorld,
+    /* The nativity for the loading screen: `opening` and the dials it returns are moved by app.js, then endNativity clears it away */
+    opening,
+    nativity(art) { crib = window.makeNativity(T, scene, U, { ...art, cross: CROSS }, small); opening.k = 1; opening.cross = opening.star = 0; stable(); place(); return crib; },
+    endNativity() { crib?.remove(); crib = null; opening.k = 0; opening.cross = opening.star = 1; place(); },
     hold: false,                                       // true while a new wish is being shown: the tree stops turning
     baubles: balls.length - 1,                         // how many can carry a name
     secret,
@@ -673,7 +693,12 @@ window.makeScene = function (canvas, reduced) {
       const g = step(wT, .3, 1) * show;
       star.position.set(at.x, at.y + (TREE_H / 2 + .42) * s, .05);
       star.rotation.y = still ? .35 : Math.sin(t * .5) * .35 + spinV * .1;
-      star.scale.setScalar(Math.max(1e-4, s * .92 * g));
+      star.scale.setScalar(Math.max(1e-4, s * .92 * g * opening.star));
+      if (crib) {
+        const k = opening.k; star.position.x += (opening.sx - star.position.x) * k; star.position.y += (opening.sy - star.position.y) * k + Math.sin(k * Math.PI) * .25;
+        crib.U.uTreeAt.value.set(at.x, at.y, s); crib.U.uFlare.value.set(star.position.x, star.position.y);
+      }
+      halo.material.uniforms.uHere.value = opening.star; cross.material.uniforms.uHere.value = opening.cross;
       halo.position.copy(star.position); halo.position.z = -.3; halo.scale.setScalar((3.6 + 3.4 * U.uStar.value) * s);
       trunk.position.set(at.x, at.y - (TREE_H / 2 + .2) * s, 0); trunk.scale.setScalar(Math.max(1e-4, s * g));
       {                                                // set back behind the boughs, sized to look level with the tree

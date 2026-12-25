@@ -167,12 +167,42 @@ const threeReady = new Promise(r => {
   if (window.THREE) return r();
   $('three-js').addEventListener('load', r); $('three-js').addEventListener('error', r);
 });
+/* The picture for the nativity. Without it, or on a very slow connection, the site opens without the scene. */
+const picture = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
+const cribArt = Promise.race([
+  Promise.all([picture('art/nativity.webp'), picture('art/nativity-order.png')]).then(([p, o]) => ({ picture: p, order: o })),
+  wait(12000),
+]).catch(() => null);
+
+/* The opening: the tree and cross, the star, the figures one group at a time, then its light coming down to the manger.
+   Returns a timeline that ends as everything drifts apart and the tree and star glide to their places at home. */
+function nativity(art) {
+  const n = scene.nativity(art), N = n.U, S = scene.U, o = scene.opening, t = gsap.timeline({ paused: true }), slow = 'sine.inOut';
+  const to = (u, value, duration, at, ease = slow) => t.to(u, { value, duration, ease }, at);
+  S.uNight.value = 1; S.uTree.value = 0;
+  if (reduced()) {                                     // the finished scene, held still
+    N.uClock.value = 60; N.uBeam.value = 1.5; N.uGlow.value = N.uStarOn.value = o.cross = o.star = 1; S.uTree.value = S.uLit.value = 1;
+    to(S.uShow, 1, .01, 0); t.addLabel('leave', 5); t.set({}, {}, 5.01);
+    return t;
+  }
+  const start = 1.5, end = start + n.ends, rays = end - 1.1, land = rays + 3.6, leave = land + 2.6;
+  to(S.uShow, 1, 1.6, 0); to(S.uTree, 1, 2.4, 0); to(S.uLit, 1, 2.6, .9); t.to(o, { cross: 1, duration: 1.4, ease: slow }, 1.3);
+  t.to(o, { star: 1, duration: 1.6, ease: slow }, 1.6); to(N.uStarOn, 1, 2.6, 1.8);
+  t.fromTo(N.uClock, { value: 0 }, { value: leave + 6, duration: leave + 6, ease: 'none' }, 0);
+  to(N.uBeam, 1.5, 4.6, rays); to(N.uGlow, 1, 3, land - 1.2); to(N.uNear, 1.07, leave - rays + 1, rays);
+  t.addLabel('leave', leave);
+  t.fromTo(N.uGone, { value: 0 }, { value: 3.2, duration: 3.2, ease: 'none' }, leave); to(N.uGlow, 0, 1.6, leave + .1); to(N.uRays, 0, 1.5, leave + .1); to(N.uStarOn, 0, 1.8, leave + .9);
+  t.to(o, { k: 0, duration: 2.1, ease: slow }, leave + 1.2);
+  return t;
+}
+
 async function start() {
   paintTheme(); bump(.15);
   gsap.from('.word', { opacity: 0, y: 14, duration: D(1), ease: OUT });
-  const fonts = Promise.race([Promise.all(['400 40px Marcellus', '400 17px Hind', '500 17px Hind', '600 17px Hind'].map(f => document.fonts.load(f))), wait(4000)]).catch(() => {}).then(() => bump(.3));
+  const fonts = Promise.race([Promise.all(['400 40px Marcellus', '400 17px Hind', '500 17px Hind', '600 17px Hind'].map(f => document.fonts.load(f))), wait(4000)]).catch(() => {}).then(() => bump(.2));
+  let show = null;
   const three = Promise.race([threeReady, wait(15000)]).then(async () => {
-    bump(.3);
+    bump(.25);
     await wait(60);
     try {
       if (window.THREE) {
@@ -181,11 +211,12 @@ async function start() {
         paintTheme(); scene.render(.016);
       }
     } catch (e) { console.warn('3D background is off:', e.message); scene = null; }
-    bump(.25);
+    bump(.2);
   });
-  await Promise.all([fonts, three]);
+  const [, , art] = await Promise.all([fonts, three, cribArt.then(a => { bump(.2); return a; })]);
   scene?.resize(slotRect());
-  await wait(Math.max(0, (reduced() ? 700 : 2200) - (performance.now() - started)));
+  if (scene && art) try { show = nativity(art); scene.render(.016); } catch (e) { console.warn('The nativity is off:', e.message); scene.endNativity(); scene.U.uTree.value = 1; paintTheme(); }
+  if (!show) await wait(Math.max(0, (reduced() ? 700 : 2200) - (performance.now() - started)));
   let odd = false;
   gsap.ticker.add((t, ms) => {
     run('frame', t);
@@ -193,21 +224,36 @@ async function start() {
     if (scene.light && (odd = !odd)) return;
     scene.render(ms / 1000 * (scene.light ? 2 : 1));
   });
+  if (show) {
+    body.classList.add('crib');
+    let seen = false;
+    try { seen = localStorage.getItem('tyg-crib') === '1'; } catch (e) {}
+    const skip = $('crib-skip');
+    if (seen) { skip.hidden = false; gsap.from(skip, { opacity: 0, duration: D(1), delay: D(1) }); }
+    await new Promise(done => {
+      show.call(done, null, 'leave');
+      skip.onclick = () => { skip.onclick = null; if (show.time() < show.labels.leave) show.tweenTo('leave', { duration: D(1), ease: IO, onComplete: () => { done(); show.play(); } }); };
+      show.play();
+    });
+    gsap.to(skip, { autoAlpha: 0, duration: D(.4) });
+    try { localStorage.setItem('tyg-crib', '1'); } catch (e) {}
+  }
 
-  const first = fromHash(), o = gsap.timeline();
+  const first = fromHash(), o = gsap.timeline(), late = show ? 1.5 : 0;   // the figures go first, then the page arrives
   o.to('.word', { letterSpacing: '.16em', opacity: 0, duration: D(.9), ease: 'power2.in' }, D(.5))
     .to('.hair', { scaleX: 0, opacity: 0, duration: D(.6) }, D(.6))
-    .add(() => { body.classList.remove('loading'); }, D(1.1))
-    .to('#loader', { opacity: 0, duration: D(1) }, D(1.1))
-    .fromTo(parts.home(), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: D(1), stagger: D(.1) }, D(1.7));
+    .add(() => { body.classList.remove('loading'); }, D(1.1 + late))
+    .to('#loader', { opacity: 0, duration: D(1.2) }, D(1.1 + late))
+    .fromTo(parts.home(), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: D(1), stagger: D(.1) }, D(1.9 + late));
   if (first === 'home') {                               // the greeting shares the title's place, so nothing waits for it
     gsap.set('.intro h1,#sub,#until', { opacity: 0 });
-    o.fromTo('#greet', { opacity: 0, letterSpacing: '.08em' }, { opacity: 1, letterSpacing: '0em', duration: D(1.2) }, D(1.7));
-    gsap.timeline({ delay: D(5.2) }).to('#greet', { opacity: 0, y: -14, duration: D(.8) }).fromTo('.intro h1,#sub,#until', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: D(.9), stagger: D(.1) }, '>-.25');
+    o.fromTo('#greet', { opacity: 0, letterSpacing: '.08em' }, { opacity: 1, letterSpacing: '0em', duration: D(1.2) }, D(1.9 + late));
+    gsap.timeline({ delay: D(5.4 + late) }).to('#greet', { opacity: 0, y: -14, duration: D(.8) }).fromTo('.intro h1,#sub,#until', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: D(.9), stagger: D(.1) }, '>-.25');
   } else gsap.set('#greet', { opacity: 0 });
-  if (scene) o.to(scene.U.uShow, { value: 1, duration: D(1.8), ease: 'power1.inOut' }, D(1))
+  if (show) o.to(scene.U.uNight, { value: isNight() ? 1 : 0, duration: D(1.2) }, D(1.1 + late));
+  else if (scene) o.to(scene.U.uShow, { value: 1, duration: D(1.8), ease: 'power1.inOut' }, D(1))
     .to(scene.U.uLit, { value: 1, duration: D(2.6), ease: 'power1.inOut' }, D(1.7));
-  o.add(() => { $('loader').remove(); ready = true; if (first !== 'home') open(first); }, D(2.9));
+  o.add(() => { if (show) { show.kill(); scene.endNativity(); body.classList.remove('crib'); } $('loader').remove(); ready = true; if (first !== 'home') open(first); }, D(3.4 + late * .3));
 }
 gsap.set($('theme'), { x: 58 });
 gsap.set($('close'), { scale: .4, rotation: -90 });

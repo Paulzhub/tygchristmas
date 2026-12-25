@@ -327,6 +327,29 @@ window.makeScene = function (canvas, reduced) {
         c*=a*mix(.55,.62,uNight); gl_FragColor=vec4(c,max(c.r,max(c.g,c.b))*mix(.75,.12,uNight)); }` }));
   aurora.renderOrder = -3; aurora.frustumCulled = false; aurora.visible = false; scene.add(aurora);
 
+  /* ---------- the cross: a dark silhouette behind the tree, with a low warm light behind it ---------- */
+  const CROSS = [2.05, 2.7, 5.0, .22];   // beam height, half span, top, half width
+  const cross = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ ...glow,
+    uniforms: { ...U, uBox: { value: new T.Vector4() }, uArm: { value: new T.Vector4() } },
+    vertexShader: 'uniform vec4 uBox; varying vec2 v; void main(){ v=mix(uBox.xy,uBox.zw,uv); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float uTime,uNight,uTree,uShow,uLit; uniform vec4 uBox,uArm; varying vec2 v;
+      float box(vec2 p,vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.))+min(max(d.x,d.y),0.); }
+      void main(){                                         // uArm: beam height, half span, top, half width
+        float foot=uBox.y+1.2, mid=(uArm.z+foot)*.5, w=uArm.w;
+        float d=min(box(v-vec2(0.,mid),vec2(w,uArm.z-mid)),box(v-vec2(0.,uArm.x),vec2(uArm.y,w)));
+        float px=fwidth(d), body=smoothstep(px,-px,d);
+        float low=smoothstep(foot,foot+2.6,v.y);           // the foot fades into the dark under the tree
+        float r=length((v-vec2(0.,uArm.x))*vec2(.8,.62));
+        vec2 e=min(v-uBox.xy,uBox.zw-v); float edge=smoothstep(0.,1.1,min(e.x,e.y));
+        float light=(exp(-r*r*.16)*.30+exp(-max(d,0.)*1.5)*.10*low)*edge*(.95+.05*sin(uTime*.5));
+        float rim=smoothstep(.03,0.,abs(d))*low*.16*exp(-r*.2);
+        float on=uTree*uShow*mix(.35,1.,uLit);
+        vec3 warm=mix(vec3(.96,.66,.42),vec3(.86,.68,.58),uNight);
+        vec3 dark=mix(vec3(.36,.17,.20),vec3(.035,.008,.018),uNight);
+        float cover=body*low*mix(.62,.94,uNight), la=(light*(1.-body)+rim)*mix(.55,1.,uNight);
+        gl_FragColor=vec4(dark*cover+warm*la,min(1.,cover+la*mix(.9,.2,uNight)))*on; }` }));
+  cross.renderOrder = -2; cross.frustumCulled = false; scene.add(cross);
+
   /* ---------- fireworks, for the last shared goal and for midnight ---------- */
   const SHELLS = 5, SPARKS = small ? 170 : 260, FN = SHELLS * SPARKS, fd = new Float32Array(FN * 3), fk = new Float32Array(FN * 2);
   for (let i = 0; i < FN; i++) { const y = rnd(1, -1), a = rnd(6.2832), r = Math.sqrt(1 - y * y), k = rnd(1.05, .82); fd.set([Math.cos(a) * r * k, y * k, Math.sin(a) * r * k], i * 3); fk.set([Math.floor(i / SPARKS), rnd()], i * 2); }
@@ -622,7 +645,7 @@ window.makeScene = function (canvas, reduced) {
     const t = U.uTime.value, wT = U.uTree.value, s = U.uScale.value, at = U.uAt.value, show = U.uShow.value, c = Math.cos(U.uSpin.value), n = Math.sin(U.uSpin.value);
     const there = wT * show > .002;
     ribbon.visible = there && U.uRibbon.value > .001; aurora.visible = there && U.uAurora.value > .001; gifts.visible = there && U.uGifts.value > .001;
-    fir.visible = trunk.visible = glass.visible = caps.visible = star.visible = halo.visible = shade.visible = there;
+    fir.visible = trunk.visible = glass.visible = caps.visible = cross.visible = star.visible = halo.visible = shade.visible = there;
     if (there) {
       balls.forEach((b, i) => {
         v.set(b.p[0] * c + b.p[2] * n, b.p[1], b.p[2] * c - b.p[0] * n).multiplyScalar(s).add(at);
@@ -653,6 +676,11 @@ window.makeScene = function (canvas, reduced) {
       star.scale.setScalar(Math.max(1e-4, s * .92 * g));
       halo.position.copy(star.position); halo.position.z = -.3; halo.scale.setScalar((3.6 + 3.4 * U.uStar.value) * s);
       trunk.position.set(at.x, at.y - (TREE_H / 2 + .2) * s, 0); trunk.scale.setScalar(Math.max(1e-4, s * g));
+      {                                                // set back behind the boughs, sized to look level with the tree
+        const z = -2.7 * s, k = (CAM - z) / CAM * s, [y, a, top, w] = CROSS, x0 = -a - 2.6, y0 = -TREE_H / 2 - 1.9, y1 = top + 2.4;
+        cross.material.uniforms.uArm.value.set(y, a, top, w); cross.material.uniforms.uBox.value.set(x0, y0, -x0, y1);
+        cross.position.set(at.x / s * k, at.y / s * k + (y0 + y1) / 2 * k, z); cross.scale.set(-2 * x0 * k, (y1 - y0) * k, 1);
+      }
       shade.position.set(at.x, at.y - (TREE_H / 2 + .72) * s, -.6); shade.scale.set(7.4 * s, 1.25 * s, 1);
     }
     for (const b of balls) if (b.lit) b.lit.face.visible = b.lit.aura.visible = there && !plain;

@@ -38,21 +38,21 @@ async function paint(w) {
   const area = { left: 60, top: 270, width: W - 120, height: top - 270 - 20 };
   try { App.scene?.portrait(W, H, area, c => g.drawImage(c, 0, 0, W, H)); } catch (e) { console.warn('No scene in the picture:', e.message); }
 
-  g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 18; g.fillStyle = '#082316f2';
+  g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 18; g.fillStyle = '#30111ef2';
   g.beginPath(); g.roundRect ? g.roundRect(SIDE, top, W - SIDE * 2, tall, 40) : g.rect(SIDE, top, W - SIDE * 2, tall); g.fill(); g.restore();
-  g.strokeStyle = '#d2b57a80'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = '#e6a98a80'; g.lineWidth = 2; g.stroke();
 
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const x = SIDE + PAD; let y = top + PAD + 16;
-  g.fillStyle = '#dcc18d'; g.font = '500 36px Hind, sans-serif'; g.fillText(cut(g, w.to ? `For ${w.to}` : 'For everyone', wide), x, y);
-  y += 48; g.fillStyle = '#f5f1e9'; g.font = `400 ${px}px ${SERIF}`;
+  g.fillStyle = '#eeb79b'; g.font = '500 36px Hind, sans-serif'; g.fillText(cut(g, w.to ? `For ${w.to}` : 'For everyone', wide), x, y);
+  y += 48; g.fillStyle = '#f8efec'; g.font = `400 ${px}px ${SERIF}`;
   for (const l of lines) { y += lead; g.fillText(l, x, y - lead * .22); }
-  y += 40; g.fillStyle = '#2a4a39'; g.fillRect(x, y, wide, 2);
-  g.fillStyle = '#f5f1e9'; g.font = '600 42px Hind, sans-serif'; g.fillText(cut(g, w.from, wide), x, y + 66);
+  y += 40; g.fillStyle = '#5c3443'; g.fillRect(x, y, wide, 2);
+  g.fillStyle = '#f8efec'; g.font = '600 42px Hind, sans-serif'; g.fillText(cut(g, w.from, wide), x, y + 66);
 
-  g.textAlign = 'center'; g.shadowColor = '#030e08'; g.shadowBlur = 24;
-  g.fillStyle = '#e1cb9f'; g.font = '400 50px Marcellus, Georgia, serif'; g.fillText('The Youth Gathering New Year 2027', W / 2, 226);
-  g.fillStyle = '#b8c7be'; g.font = '400 34px Hind, sans-serif'; g.fillText('Happy New Year from all of us', W / 2, BOTTOM + 78);
+  g.textAlign = 'center'; g.shadowColor = '#14060d'; g.shadowBlur = 24;
+  g.fillStyle = '#f0c3a8'; g.font = '400 50px Marcellus, Georgia, serif'; g.fillText('The Youth Gathering New Year 2027', W / 2, 226);
+  g.fillStyle = '#d3bcc2'; g.font = '400 34px Hind, sans-serif'; g.fillText('Happy New Year from all of us', W / 2, BOTTOM + 78);
   g.shadowBlur = 0; g.shadowColor = 'transparent';
   return new Promise((ok, no) => view.toBlob(b => b ? ok(new File([b], 'tyg-new-year-wish.jpg', { type: 'image/jpeg' })) : no(new Error('No picture')), 'image/jpeg', .93));
 }

@@ -40,7 +40,7 @@ const checks = {
   'the app icon follows the occasion': async s => {
     const app = date => { tool('preview.js', date); const m = JSON.parse(fs.readFileSync(path.join(COPY, 'manifest.webmanifest'), 'utf8')); return [m.icons.map(i => i.src.replace('icons/', '')).join(' '), m.background_color, m.theme_color]; };
     const is = (name, colour) => [`${name}-192.png ${name}-512.png ${name}-maskable-512.png`, colour, colour];
-    assert.deepEqual(app('2027-01-02T23:59+05:30'), is('evergreen', '#030e08'), 'New Year, to its last minute');
+    assert.deepEqual(app('2027-01-02T23:59+05:30'), is('new-year-red', '#14060d'), 'New Year, to its last minute');
     assert.deepEqual(app('2027-01-03T00:01+05:30'), is('tyg', '#050b18'), 'the TYG page after it');
     assert.deepEqual(app(EASTER), is(NEW, '#050b18'), 'an occasion made with the tool');
     /* a phone that keeps the site offline still gets the change */

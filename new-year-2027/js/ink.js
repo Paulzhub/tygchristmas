@@ -10,10 +10,10 @@ function sprite(inner, outer) {
   r.addColorStop(0, inner); r.addColorStop(.3, outer); r.addColorStop(1, outer.replace(/[\d.]+\)$/, '0)'));
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
 }
-/* The evergreen background of a picture: soft lights and stars. Leaves the canvas adding light. */
+/* The dark wine background of a picture: soft lights and stars. Leaves the canvas adding light. */
 function backdrop(g, W, H, rnd) {
   const bg = g.createRadialGradient(W / 2, H * .44, 60, W / 2, H * .44, H * .72);
-  bg.addColorStop(0, '#0d3f29'); bg.addColorStop(.55, '#062014'); bg.addColorStop(1, '#030e08');
+  bg.addColorStop(0, '#54203a'); bg.addColorStop(.55, '#2b0f1d'); bg.addColorStop(1, '#14060d');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'lighter';
   const soft = sprite('rgba(255,195,130,.5)', 'rgba(250,165,85,.4)'), star = sprite('rgba(255,255,255,.9)', 'rgba(230,235,255,.45)');
@@ -45,8 +45,8 @@ function picture() {
     }
   }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  g.textAlign = 'center'; g.fillStyle = '#e1cb9f'; g.font = '400 48px Marcellus, Georgia, serif'; g.fillText('The Youth Gathering New Year 2027', W / 2, H - 118);
-  g.fillStyle = '#b8c7be'; g.font = '400 28px Hind, sans-serif'; g.fillText('Happy New Year from all of us', W / 2, H - 70);
+  g.textAlign = 'center'; g.fillStyle = '#f0c3a8'; g.font = '400 48px Marcellus, Georgia, serif'; g.fillText('The Youth Gathering New Year 2027', W / 2, H - 118);
+  g.fillStyle = '#d3bcc2'; g.font = '400 28px Hind, sans-serif'; g.fillText('Happy New Year from all of us', W / 2, H - 70);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], NAME, { type: 'image/png' })) : no(new Error('No picture')), 'image/png'));
 }
 const buttons = on => { for (const id of ['wipe-ink', 'save-ink', 'share-ink']) $(id).disabled = !on; };

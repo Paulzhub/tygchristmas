@@ -1,9 +1,12 @@
-/* Loading, themes and moving between the three pages: home, the wish form and the wishes. */
+/* Loading, themes and moving between the pages: home, the wish form, the wishes, the lanterns and the memories. */
 {
+const LOOK = window.LOOK;                            // the colours of this page, from its own js/look.js
 const $ = id => document.getElementById(id);
-const root = document.documentElement, body = document.body;
+const root = document.documentElement, body = document.body, over = root.classList.contains('memory');   // over: this occasion has ended, see js/now.js
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const reduced = () => still.matches;
+let paused = false; try { paused = localStorage.getItem('tyg-still') === '1'; } catch (e) {}
+const resting = () => paused || reduced();             // the scene keeps still: asked for with its Pause button, or by the phone
 const D = s => reduced() ? .01 : s;                    // every animation length goes through here
 const IO = 'power2.inOut', OUT = 'power3.out';
 gsap.defaults({ ease: IO });
@@ -15,7 +18,7 @@ function paintTheme(smooth) {
   const n = isNight();
   root.classList.toggle('night', n);
   $('theme').setAttribute('aria-label', n ? 'Switch to light theme' : 'Switch to dark theme');
-  document.querySelector('meta[name=theme-color]').content = n ? '#14060d' : '#ecdcd8';
+  document.querySelector('meta[name=theme-color]').content = LOOK.bar[n ? 0 : 1];
   if (scene) gsap.to(scene.U.uNight, { value: n ? 1 : 0, duration: smooth ? D(.8) : 0 });
 }
 $('theme').onclick = async () => {
@@ -30,13 +33,13 @@ $('theme').onclick = async () => {
   const b = $('theme').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
   root.style.setProperty('--x', x + 'px'); root.style.setProperty('--y', y + 'px');
   root.style.setProperty('--far', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.65 + 'px');
-  if (scene && !reduced()) gsap.timeline().to(scene.U.uFlash, { value: .9, duration: .5 }).to(scene.U.uFlash, { value: 0, duration: 1.6 });
+  if (scene && !resting()) gsap.timeline().to(scene.U.uFlash, { value: .9, duration: .5 }).to(scene.U.uFlash, { value: 0, duration: 1.6 });
   try {
     if (reduced()) apply();
     else if (document.startViewTransition) await document.startViewTransition(apply).finished;
     else {
       const w = document.createElement('div');
-      w.id = 'wipe'; w.style.background = next === 'dark' ? '#220b16' : '#f6ebe7';
+      w.id = 'wipe'; w.style.background = LOOK.wipe[next === 'dark' ? 0 : 1];
       body.append(w);
       await w.animate({ opacity: [0, 1] }, { duration: 450, easing: 'ease-in-out' }).finished;
       apply();
@@ -47,18 +50,58 @@ $('theme').onclick = async () => {
   switching = false;
 };
 
+/* ---------- for screen readers and keyboards ---------- */
+/* Say something aloud without showing it. Things said together are joined, so none is lost. */
+let words = [], sayTimer;
+function say(text) {
+  if (text) words.push(text);
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { const s = words.join('. '); words = []; $('say').textContent = $('say').textContent === s ? s + '\u00a0' : s; }, 150);
+}
+/* Put the reader's place on something that may still be on its way in. Gives up if they have moved on themselves. */
+let place = 0;
+function focusOn(e, ms = 2500) {
+  const id = ++place, end = performance.now() + ms, from = document.activeElement;
+  const go = () => {
+    if (id !== place || !e?.isConnected) return;
+    const at = document.activeElement;
+    if (at !== from && at !== body && at !== e) return;
+    e.focus({ preventScroll: true });
+    if (document.activeElement !== e && performance.now() < end) setTimeout(go, 50);
+  };
+  go();
+}
+const shows = e => e?.isConnected && !e.disabled && !e.closest('[inert]') && e.checkVisibility?.({ visibilityProperty: true }) !== false;
+/* Where the reader belongs when what they were on has gone */
+function haven() {
+  if (view === 'wish') return $('sent').hidden ? $('wish-title') : $('sent').querySelector('h2');
+  if (view === 'wishes') return $('deck').hidden ? $('empty').querySelector('h2') : $('deck');
+  if (view === 'lanterns') return $('lan-top').querySelector('h2');
+  if (view === 'memories') return $('mem-title');
+  if (body.classList.contains('free')) return $('close');
+  return el.home.contains(opener) && shows(opener) ? opener : [...document.querySelectorAll('.go')].find(b => getComputedStyle(b).display !== 'none');
+}
+const lost = () => { const a = document.activeElement; return !a || a === body || !shows(a); };
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(() => { if (lost() && !document.querySelector('dialog[open]')) focusOn(haven()); }, 60)));
+
+/* ---------- pausing the scene ---------- */
+function paintStill() { $('still').classList.toggle('on', paused); $('still').setAttribute('aria-label', paused ? 'Play the moving scene' : 'Pause the moving scene'); }
+$('still').onclick = () => { paused = !paused; try { localStorage.setItem('tyg-still', paused ? '1' : '0'); } catch (e) {} paintStill(); };
+paintStill();
+
 /* ---------- pages ---------- */
 let view = 'home', tl = null, opener = null, ready = false;
-const el = { home: $('home'), wish: $('wish'), wishes: $('wishes'), lanterns: $('lanterns') };
+const el = { home: $('home'), wish: $('wish'), wishes: $('wishes'), lanterns: $('lanterns'), memories: $('memories') };
 const parts = {
   home: () => [...document.querySelectorAll('.intro,.goal,.go')],
   wish: () => [$('panel')],
   wishes: () => [$('find'), $('tell'), $('deck'), $('empty'), $('deckbar')],
   lanterns: () => [$('lan-top'), $('lan-bar')],
+  memories: () => [$('mem-in')],
 };
-const hooks = {};
+const hooks = {}, TITLE = document.title;
 const run = (k, ...a) => hooks[k]?.forEach(f => f(...a));
-for (const k of ['open', 'settle', 'frame', 'bauble', 'zoomed-out', 'mode', 'ink', 'count', 'secret', 'candle']) hooks[k] = [];
+for (const k of ['open', 'settle', 'frame', 'lantern', 'zoomed-out', 'mode', 'ink', 'count', 'secret', 'tilt']) hooks[k] = [];
 const slotRect = () => $('slot').getBoundingClientRect();
 /* Where the form sits when no animation is moving it, kept inside the screen for the dust */
 function formRest() {
@@ -73,6 +116,7 @@ function open(name, from) {
   tl?.kill();
   if (from) opener = from;
   if (b === 'wish') el.wish.scrollTop = 0;
+  if (b === 'memories') { el.memories.scrollTop = 0; el.memories.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); }   // the pictures load only when they are wanted
   for (const k in el) { el[k].inert = k !== b; if (k !== a && k !== b) gsap.set(el[k], { visibility: 'hidden' }); }
   tl = gsap.timeline({ onComplete: () => reduced() ? setTimeout(settle, 60, name) : settle(name) });   // with no motion, wait for the page to show
   if (scene) {
@@ -99,15 +143,18 @@ function open(name, from) {
   tl.to($('close'), { autoAlpha: away ? 1 : 0, scale: away ? 1 : .4, rotation: away ? 0 : -90, duration: D(.6) }, away ? at : 0)
     .to($('theme'), { x: away ? 0 : 58, duration: D(.6) }, away ? at : 0);
   const h = '#' + name;
-  if (location.hash !== h && !(name === 'home' && !location.hash)) try { a === 'home' ? location.hash = h : location.replace(h); } catch (e) {}
+  if (location.hash !== h && !(name === 'home' && !location.hash)) try { a === 'home' && !history.state?.play ? location.hash = h : location.replace(h); } catch (e) {}
 }
 function settle(name) {
   if (view !== name) return;
-  if (name === 'home') opener?.focus({ preventScroll: true });
+  document.title = TITLE + (name === 'home' ? '' : ': ' + el[name].querySelector('h2').textContent);
+  if (name === 'home') focusOn(haven());
+  if (name === 'lanterns' || name === 'memories') focusOn(haven());
   if (name === 'wish' && scene) scene.garland(formRest());
+  if (scene) scene.light = name !== 'home';
   run('settle', name);
 }
-const fromHash = () => { const h = location.hash.slice(1); return h in el ? h : 'home'; };
+const fromHash = () => { const h = location.hash.slice(1); return h in el && !(over && (h === 'wish' || h === 'memories')) ? h : 'home'; };
 addEventListener('hashchange', () => { if (ready) open(fromHash()); });
 
 document.querySelectorAll('.go').forEach(b => {
@@ -137,7 +184,7 @@ let last = null;
 addEventListener('pointermove', e => {
   scene?.point(e.clientX, e.clientY, true);
   const held = e.pointerType !== 'mouse' || e.buttons;
-  if (last && view === 'home' && !body.classList.contains('hands')) scene?.spin((e.clientX - last[0]) * (held ? .018 : .003));
+  if (last && view === 'home' && !body.classList.contains('hands') && !body.classList.contains('free')) scene?.spin((e.clientX - last[0]) * (held ? .018 : reduced() ? 0 : .003));
   last = [e.clientX, e.clientY];
 }, { passive: true });
 addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; scene?.point(e.clientX, e.clientY, true); if (view !== 'home' && !e.target.closest('button,input,textarea,label')) scene?.burst(e.clientX, e.clientY); }, { passive: true });
@@ -149,8 +196,23 @@ addEventListener('touchmove', e => { if (view !== 'home') scene?.point(e.touches
 for (const x of ['touchend', 'touchcancel']) addEventListener(x, () => scene?.point(0, 0, false), { passive: true });
 addEventListener('wheel', e => scene?.spin(e.deltaY * .006), { passive: true });
 
-// the space for the tree changes when a line of words above it comes or goes
+// the space for the cross changes when a line of words above it comes or goes
 if (window.ResizeObserver) new ResizeObserver(() => scene?.resize(slotRect())).observe($('slot'));
+/* A very short screen, or larger text: when the home page needs more room than there is, it scrolls */
+function room() {
+  const h = el.home, intro = h.querySelector('.intro'), menu = h.querySelector('.menu');
+  const was = h.classList.contains('tall'); h.classList.remove('tall');
+  const c = getComputedStyle(h), side = c.display === 'grid', need = parseFloat(c.paddingTop) + intro.offsetHeight + (side ? parseFloat(c.rowGap) || 0 : 24) + menu.offsetHeight + parseFloat(c.paddingBottom);
+  const wide = [...h.querySelectorAll('.menu b')].some(b => b.scrollWidth > b.clientWidth + 1 && b.clientWidth);
+  const tall = need > h.clientHeight + 1 || wide;
+  h.classList.toggle('tall', tall); body.classList.toggle('tight', tall);
+  if (tall !== was) { h.scrollTop = 0; scene?.resize(slotRect()); }
+}
+room(); addEventListener('resize', room); document.fonts.ready.then(room);
+if (window.ResizeObserver) { const o = new ResizeObserver(room); o.observe(el.home.querySelector('.intro')); o.observe(el.home.querySelector('.menu')); }
+/* Two fingers on the words enlarge the page. While it is enlarged, a finger moves the page and not the scene. */
+window.visualViewport?.addEventListener('resize', () => root.classList.toggle('enlarged', visualViewport.scale > 1.02));
+
 let rt;
 addEventListener('resize', () => {
   scene?.resize(slotRect());
@@ -167,32 +229,28 @@ const threeReady = new Promise(r => {
   if (window.THREE) return r();
   $('three-js').addEventListener('load', r); $('three-js').addEventListener('error', r);
 });
-/* The picture for the nativity. Without it, or on a very slow connection, the site opens without the scene. */
-const picture = src => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
-const cribArt = Promise.race([
-  Promise.all([picture('art/nativity.webp'), picture('art/nativity-order.png')]).then(([p, o]) => ({ picture: p, order: o })),
-  wait(12000),
-]).catch(() => null);
-
-/* The opening: the tree and cross, the star, the figures one group at a time, then its light coming down to the manger.
-   Returns a timeline that ends as everything drifts apart and the tree and star glide to their places at home. */
-function nativity(art) {
-  const n = scene.nativity(art), N = n.U, S = scene.U, o = scene.opening, t = gsap.timeline({ paused: true }), slow = 'sine.inOut';
+/* An occasion can have an opening of its own: add its js/opening.js (see new-year-2027/), `years` in js/config.js, `data-opening` on <html> and the Skip button.
+   Gold dust gathers into 2026 with paper lanterns behind it, and its last figure turns to 7. Then the year rises away
+   and the lanterns float up to their places as light comes up behind the cross.
+   Returns a timeline whose "leave" is the moment the page may arrive. */
+function turning() {
+  const n = scene.years(), o = n.opening, N = n.U, S = scene.U, t = gsap.timeline({ paused: true }), slow = 'sine.inOut';
   const to = (u, value, duration, at, ease = slow) => t.to(u, { value, duration, ease }, at);
+  t.end = () => n.remove();
   S.uNight.value = 1; S.uTree.value = 0;
-  if (reduced()) {                                     // the finished scene, held still
-    N.uClock.value = 60; N.uBeam.value = 1.5; N.uGlow.value = N.uStarOn.value = o.cross = o.star = 1; S.uTree.value = S.uLit.value = 1;
-    to(S.uShow, 1, .01, 0); t.addLabel('leave', 5); t.set({}, {}, 5.01);
+  o.k = 1; S.uBack.value = .38;
+  if (reduced()) {                                     // the new year and its lanterns, held still
+    N.uClock.value = 9; N.uTurn.value = 1; S.uLit.value = 1;
+    to(S.uShow, 1, .01, 0); t.addLabel('leave', 2.4); t.call(t.end, null, 2.4); to(S.uTree, 1, .01, 2.4);
     return t;
   }
-  const start = 1.5, end = start + n.ends, rays = end - 1.1, land = rays + 3.6, leave = land + 2.6;
-  to(S.uShow, 1, 1.6, 0); to(S.uTree, 1, 2.4, 0); to(S.uLit, 1, 2.6, .9); t.to(o, { cross: 1, duration: 1.4, ease: slow }, 1.3);
-  t.to(o, { star: 1, duration: 1.6, ease: slow }, 1.6); to(N.uStarOn, 1, 2.6, 1.8);
-  t.fromTo(N.uClock, { value: 0 }, { value: leave + 6, duration: leave + 6, ease: 'none' }, 0);
-  to(N.uBeam, 1.5, 4.6, rays); to(N.uGlow, 1, 3, land - 1.2); to(N.uNear, 1.07, leave - rays + 1, rays);
-  t.addLabel('leave', leave);
-  t.fromTo(N.uGone, { value: 0 }, { value: 3.2, duration: 3.2, ease: 'none' }, leave); to(N.uGlow, 0, 1.6, leave + .1); to(N.uRays, 0, 1.5, leave + .1); to(N.uStarOn, 0, 1.8, leave + .9);
-  t.to(o, { k: 0, duration: 2.1, ease: slow }, leave + 1.2);
+  S.uPaper.value = 0;
+  to(S.uShow, 1, 1.2, 0); t.fromTo(N.uClock, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, .1);
+  to(S.uPaper, 1, 2, 2); t.fromTo(o, { up: 0 }, { up: 1, duration: 9.2, ease: 'none' }, 0);
+  to(N.uTurn, 1, 1.5, 2.9); to(N.uGlow, 1, .8, 3.7); to(N.uGlow, 0, 1.2, 4.6);
+  t.addLabel('leave', 5.6);
+  t.fromTo(N.uGone, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, 5.6); to(S.uBack, 0, 1.6, 5.6);
+  t.to(o, { k: 0, duration: 3.6, ease: 'none' }, 5.8); to(S.uTree, 1, 2.2, 6); to(S.uLit, 1, 2.6, 6.4);
   return t;
 }
 
@@ -206,27 +264,33 @@ async function start() {
     await wait(60);
     try {
       if (window.THREE) {
-        scene = window.makeScene($('gl'), reduced);
+        scene = window.makeScene($('gl'), resting);
         scene.resize(slotRect()); scene.garland(formRest());
         paintTheme(); scene.render(.016);
       }
     } catch (e) { console.warn('3D background is off:', e.message); scene = null; }
     bump(.2);
   });
-  const [, , art] = await Promise.all([fonts, three, cribArt.then(a => { bump(.2); return a; })]);
+  await Promise.all([fonts, three]); bump(.2);
   scene?.resize(slotRect());
-  if (scene && art) try { show = nativity(art); scene.render(.016); } catch (e) { console.warn('The nativity is off:', e.message); scene.endNativity(); scene.U.uTree.value = 1; paintTheme(); }
+  if (scene && window.makeYears) try { show = turning(); scene.render(.016); } catch (e) { console.warn('The opening is off:', e.message); show = null; scene.endOpening(); paintTheme(); }
   if (!show) await wait(Math.max(0, (reduced() ? 700 : 2200) - (performance.now() - started)));
-  let odd = false;
+  /* Drawing uses battery, so it is done only as often as it shows: about 30 times a second behind another page, and twice a second
+     while the scene is resting (paused, or reduced motion). Any touch, key, tween or moving thing brings it back to full speed at once. */
+  let owed = 0, stirred = performance.now();
+  const stir = () => { stirred = performance.now(); };
+  for (const x of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'input', 'resize']) addEventListener(x, stir, { capture: true, passive: true });
+  const asleep = () => ready && resting() && !scene.moving && performance.now() - stirred > 4000 && !gsap.globalTimeline.getChildren().some(t => t.isActive());
   gsap.ticker.add((t, ms) => {
     run('frame', t);
     if (!scene || document.hidden) return;
-    if (scene.light && (odd = !odd)) return;
-    scene.render(ms / 1000 * (scene.light ? 2 : 1));
+    owed += ms;
+    if (owed < ((scene.idle = asleep()) ? 500 : scene.light ? 30 : 0)) return;
+    scene.render(owed / 1000); owed = 0;
   });
   if (show) {
-    body.classList.add('crib');
-    const skip = $('crib-skip');
+    body.classList.add('opening');
+    const skip = $('open-skip');
     skip.hidden = false; gsap.from(skip, { opacity: 0, duration: D(.8), delay: D(.3) });
     skip.addEventListener('pointerdown', () => {       // if Skip goes away mid-tap, the tap must not press the button that takes its place
       const stop = e => { if (e.target !== skip) { e.stopPropagation(); e.preventDefault(); } };
@@ -240,27 +304,28 @@ async function start() {
     gsap.to(skip, { autoAlpha: 0, duration: D(.4) });
   }
 
-  const first = fromHash(), o = gsap.timeline(), late = show ? 1.5 : 0;   // the figures go first, then the page arrives
+  const first = fromHash(), o = gsap.timeline(), late = show ? .5 : 0;   // the numbers go first, then the page arrives
   o.to('.word', { letterSpacing: '.16em', opacity: 0, duration: D(.9), ease: 'power2.in' }, D(.5))
     .to('.hair', { scaleX: 0, opacity: 0, duration: D(.6) }, D(.6))
     .add(() => { body.classList.remove('loading'); }, D(1.1 + late))
     .to('#loader', { opacity: 0, duration: D(1.2) }, D(1.1 + late))
     .fromTo(parts.home(), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: D(1), stagger: D(.1) }, D(1.9 + late));
-  if (first === 'home') {                               // the greeting shares the title's place, so nothing waits for it
+  if ($('greet') && first === 'home') {                               // the greeting shares the title's place, so nothing waits for it
     gsap.set('.intro h1,#sub,#until', { opacity: 0 });
     o.fromTo('#greet', { opacity: 0, letterSpacing: '.08em' }, { opacity: 1, letterSpacing: '0em', duration: D(1.2) }, D(1.9 + late));
     gsap.timeline({ delay: D(5.4 + late) }).to('#greet', { opacity: 0, y: -14, duration: D(.8) }).fromTo('.intro h1,#sub,#until', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: D(.9), stagger: D(.1) }, '>-.25');
-  } else gsap.set('#greet', { opacity: 0 });
+  } else if ($('greet')) gsap.set('#greet', { opacity: 0 });
   if (show) o.to(scene.U.uNight, { value: isNight() ? 1 : 0, duration: D(1.2) }, D(1.1 + late));
   else if (scene) o.to(scene.U.uShow, { value: 1, duration: D(1.8), ease: 'power1.inOut' }, D(1))
-    .to(scene.U.uLit, { value: 1, duration: D(2.6), ease: 'power1.inOut' }, D(1.7));
-  o.add(() => { if (show) { show.kill(); scene.endNativity(); body.classList.remove('crib'); } $('loader').remove(); ready = true; if (first !== 'home') open(first); }, D(3.4 + late * .3));
+    .to(scene.U.uLit, { value: 1, duration: D(2.6), ease: 'power1.inOut' }, D(1.7))
+    .fromTo(scene.U.uPaper, { value: 0 }, { value: 1, duration: D(2.8), ease: 'power1.inOut' }, D(1.4));   // the lanterns light up one after another
+  o.add(() => { if (show) { show.kill(); show.end(); body.classList.remove('opening'); } $('loader').remove(); ready = true; if (first !== 'home') open(first); }, D(3.4 + late * .3));
 }
 gsap.set($('theme'), { x: 58 });
 gsap.set($('close'), { scale: .4, rotation: -90 });
 window.App = {
   get scene() { return scene; }, get view() { return view; }, get ready() { return ready; },
-  count: 0, finding: false, setMode() {}, open, hooks, run, reduced, D,
+  say, focusOn, haven, lost, resting, count: 0, over, finding: false, setMode() {}, open, hooks, run, reduced, D,
 };
 start();
 }

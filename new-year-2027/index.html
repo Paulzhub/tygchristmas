@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-at="new-year-2027/" data-theme="dark" class="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>The Youth Gathering New Year 2027</title>
+<meta name="description" content="Leave a New Year wish for a friend in The Youth Gathering, and read the ones left for you.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#030e08">
+<meta property="og:title" content="The Youth Gathering New Year 2027">
+<meta property="og:description" content="Leave a New Year wish for a friend in The Youth Gathering.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://paulzhub.github.io/tygchristmas/new-year-2027/">
+<meta property="og:image" content="https://paulzhub.github.io/tygchristmas/new-year-2027/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/evergreen-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/evergreen-apple-touch.png">
+<meta name="apple-mobile-web-app-title" content="TYG">
+<link rel="preload" href="../fonts/marcellus-400.woff2" as="font" type="font/woff2" crossorigin>
+<script src="../js/now.js"></script>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="loading">
+
+<div id="loader" role="status" aria-label="The Youth Gathering New Year 2027 is opening. Gold dust forms 2026, turns to 2027, and becomes paper lanterns that float up to a cross on a hill.">
+  <p class="word" data-t="THE YOUTH GATHERING&#10;NEW YEAR" aria-hidden="true">THE YOUTH GATHERING
+NEW YEAR</p>
+  <div class="hair"><i></i></div>
+</div>
+<button type="button" id="open-skip" hidden>Skip</button>
+
+<div id="sky" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div id="bar">
+  <div id="tools">
+    <button type="button" id="write" class="round" aria-label="Write in gold dust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.600L16.600 4a1.900 1.900 0 0 1 2.700 0l.7.700a1.900 1.900 0 0 1 0 2.700L8.600 18.800zM14.500 6.100l3.400 3.400"/></svg></button>
+    <button type="button" id="sound" class="round" aria-label="Turn chimes on" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="a" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="b" d="m16 9.500 5 5M21 9.500l-5 5"/></svg></button>
+    <button type="button" id="fireworks" class="round" aria-label="Send up fireworks" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4.500M12 16.500V21M3 12h4.500M16.500 12H21M5.600 5.600l3.200 3.200M15.200 15.200l3.200 3.200M18.400 5.600l-3.200 3.200M8.800 15.200l-3.200 3.200"/></svg></button>
+    <button type="button" id="look" class="round" aria-label="Tilt your phone to look around" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4.500" width="8" height="15" rx="1.800"/><path d="M4.800 8.500C3.700 10.700 3.700 13.300 4.800 15.500M19.200 8.500c1.100 2.200 1.100 4.800 0 7"/></svg></button>
+    <button type="button" id="install" class="round" aria-label="Install as an app" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.500M7.500 10.500l4.500 4.500 4.500-4.500M5 19.500h14"/></svg></button>
+  </div>
+  <button type="button" id="theme" class="round" aria-label="Switch theme">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></g><path class="moon" d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg>
+  </button>
+  <button type="button" id="close" class="round" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+</div>
+
+<main>
+<section id="home" class="view" aria-label="Home">
+  <div class="intro">
+    <h1>The Youth Gathering <span>New Year 2027</span></h1>
+    <p id="sub">Pinch to come closer</p>
+    <p id="until" role="timer" aria-live="off" hidden></p>
+    <a id="back" class="pill" href="../">Back to today</a>
+    <p id="greet" aria-hidden="true">Happy New Year, TYG</p>
+  </div>
+  <div id="slot">
+    <span id="hint" aria-hidden="true">Tap a lantern, or drag to turn them</span>
+    <button type="button" id="peek" class="pill">Come closer and look around</button>
+    <button type="button" id="still" class="round" aria-label="Pause the moving scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M9 6v12M15 6v12"/><path class="b" d="M8.500 5.500v13l10-6.500z"/></svg></button>
+  </div>
+  <div class="menu">
+    <button type="button" class="goal" id="goal" aria-haspopup="dialog">
+      <span class="now"><b id="goal-n">Shared goal</b><span id="goal-next">See how it works</span></span>
+      <span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </button>
+    <button type="button" class="go main" id="leave" data-go="wish">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m3.500 7 8.500 6.500L20.500 7"/></svg>
+      <span class="txt"><b>Leave a New Year wish</b><small>For one friend or everyone</small></span>
+      <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.500 6.500 19 12l-5.500 5.500"/></svg>
+    </button>
+    <button type="button" class="go half" data-go="wishes">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.500" y="4" width="13" height="13" rx="2"/><path d="M4 8v10.500A1.500 1.500 0 0 0 5.500 20H16M11 8.500h6M11 12h4"/></svg>
+      <span class="txt"><b>Read</b><small id="count">All the wishes</small></span>
+    </button>
+    <button type="button" class="go half" data-go="find">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
+      <span class="txt"><b>Find mine</b><small>By your name</small></span>
+    </button>
+    <button type="button" class="go" data-go="memories">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500c-3.500 0-6.500.5-8.500 2zM12 6.500V20"/></svg>
+      <span class="txt"><b>Memories</b><small>Go back to Christmas 2026</small></span>
+      <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.500 6.500 19 12l-5.500 5.500"/></svg>
+    </button>
+  </div>
+</section>
+
+<section id="wish" class="view" aria-labelledby="wish-title" inert>
+  <div id="panel">
+    <form id="form" novalidate autocomplete="off">
+      <h2 id="wish-title" tabindex="-1">Leave a wish</h2>
+      <label for="from">Your first name</label>
+      <input id="from" name="from" aria-required="true" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-describedby="from-err">
+      <p class="err" id="from-err" role="alert"></p>
+      <fieldset>
+        <legend>Who is it for?</legend>
+        <div id="who">
+          <i aria-hidden="true"></i>
+          <label><input type="radio" name="who" value="one" checked><span>One friend</span></label>
+          <label><input type="radio" name="who" value="all"><span>Everyone</span></label>
+        </div>
+      </fieldset>
+      <div id="friend">
+        <label for="to">Their first name</label>
+        <input id="to" name="to" aria-required="true" maxlength="30" autocapitalize="words" enterkeyhint="next" aria-describedby="to-err">
+        <p class="err" id="to-err" role="alert"></p>
+      </div>
+      <div class="row"><label for="text">Your wish</label><span id="left" aria-hidden="true">240</span></div>
+      <textarea id="text" name="text" aria-required="true" maxlength="240" rows="4" aria-describedby="text-err note"></textarea>
+      <p class="err" id="text-err" role="alert"></p>
+      <p id="note">Anyone with the link to this site can read your wish. Leave out surnames, phone numbers and addresses.</p>
+      <p class="err" id="send-err" role="alert"></p>
+      <button type="submit" id="send" class="cta">Send the wish</button>
+    </form>
+    <div id="sent" hidden>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="m20 33 8.500 8.500L45 24"/></svg>
+      <h2 tabindex="-1">Your lantern is in the sky</h2>
+      <p id="sent-for"></p>
+      <button type="button" id="sent-tell" class="cta"></button>
+      <button type="button" id="see" class="pill">See it with the others</button>
+      <button type="button" id="again" class="pill">Leave another wish</button>
+    </div>
+  </div>
+</section>
+
+<section id="wishes" class="view" aria-label="The wishes" inert>
+  <h2 class="sr">The wishes</h2>
+  <div id="find">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
+    <input id="q" type="search" maxlength="30" placeholder="Search a first name" aria-label="Search wishes by first name" autocomplete="off" enterkeyhint="search">
+  </div>
+  <p id="tell" role="status"></p>
+  <div id="also" role="group" aria-label="More to read" hidden></div>
+  <div id="deck" tabindex="0" role="group" aria-label="Wishes"></div>
+  <div id="empty" hidden>
+    <h2 tabindex="-1"></h2><p></p><button type="button" class="cta"></button>
+  </div>
+  <div id="deckbar">
+    <button type="button" id="mode" class="pill">List</button>
+    <button type="button" id="to-lanterns" class="pill">Lanterns</button>
+    <button type="button" id="prev" class="round" aria-label="Previous wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button>
+    <button type="button" id="next" class="round" aria-label="Next wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 5 7 7-7 7"/></svg></button>
+  </div>
+  <button type="button" id="fresh" class="pill" hidden></button>
+</section>
+
+<section id="lanterns" class="view" aria-label="Wish lanterns" inert>
+  <div id="far" aria-hidden="true"></div>
+  <div id="near"></div>
+  <div id="lan-top"><h2 tabindex="-1">Wish lanterns</h2><p id="lan-tell">Tap a lantern to read its wish</p></div>
+  <div id="lan-bar"><button type="button" id="lan-stop" class="pill">Pause</button><button type="button" id="lan-wish" class="pill">Send up a lantern</button></div>
+</section>
+
+<section id="memories" class="view" aria-labelledby="mem-title" inert>
+  <div id="mem-in">
+    <h2 id="mem-title" tabindex="-1">Memories</h2>
+    <p>Our past occasions, kept as we left them.</p>
+    <a class="mem" href="../christmas-2026/"><img data-src="../christmas-2026/cover.jpg" alt="" width="720" height="620"><span class="txt"><b>Christmas 2026</b><small>25 December 2026</small></span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.500 6.500 19 12l-5.500 5.500"/></svg></a>
+  </div>
+</section>
+</main>
+
+<div id="line" aria-hidden="true"></div>
+<button type="button" id="tag" class="pill"></button>
+<button type="button" id="tell-them" class="pill"></button>
+<p id="round" class="pill" aria-hidden="true">Drag sideways to look all the way round</p>
+<div id="writebar"><span>Write a name with your finger</span><div><button type="button" id="wipe-ink" class="pill" disabled>Clear</button><button type="button" id="save-ink" class="pill" disabled>Save</button><button type="button" id="share-ink" class="pill" disabled>Share</button></div></div>
+<div id="cheer" aria-hidden="true"><b></b><span></span></div>
+<p id="say" role="status"></p>
+
+<dialog id="how" aria-labelledby="how-title">
+  <h2 id="how-title">Add TYG to your phone</h2>
+  <ol id="how-iphone"><li>In Safari, tap the <b>three dots</b> beside the address, then <b>Share</b>. If you can already see the Share button, tap that.</li><li>Scroll down and choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>
+  <ol id="how-android" hidden><li>In Chrome, tap the <b>three dots</b> at the top right.</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li></ol>
+  <form method="dialog"><button class="cta">Got it</button></form>
+</dialog>
+
+<dialog id="goals" aria-labelledby="goals-title">
+  <h2 id="goals-title" tabindex="-1" autofocus>Light the valley together</h2>
+  <p>Every wish from anyone in TYG counts. Each time we reach a goal, something new appears for everyone.</p>
+  <ol id="goal-list"></ol>
+  <p class="soft">To get there, leave a wish and ask a friend to leave one too. There is also one golden lantern among the others. Can you find it?</p>
+  <button type="button" class="cta" id="goal-wish">Leave a wish</button>
+  <div class="pair"><button type="button" class="pill" id="goal-invite">Invite a friend</button><button type="button" class="pill" id="goal-tour">Show me around</button></div>
+  <form method="dialog"><button class="round shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+</dialog>
+
+<dialog id="gold" aria-labelledby="gold-title">
+  <h2 id="gold-title">The golden lantern</h2>
+  <p id="gold-text"></p>
+  <form method="dialog"><button class="cta">Happy New Year</button></form>
+</dialog>
+
+<dialog id="del" aria-labelledby="del-title">
+  <h2 id="del-title">Delete this wish?</h2>
+  <p>It leaves the site for everyone, and you can’t bring it back.</p>
+  <p class="err" id="del-err" role="alert"></p>
+  <form method="dialog"><button class="cta">Keep it</button></form>
+  <button type="button" class="pill wide" id="del-yes">Delete it</button>
+</dialog>
+
+<dialog id="open-lantern" aria-label="A wish" closedby="any">
+  <div></div>
+  <form method="dialog"><button class="cta" autofocus>Let it fly on</button></form>
+</dialog>
+
+<dialog id="pic" aria-labelledby="pic-title" closedby="any">
+  <h2 id="pic-title">Share this wish</h2>
+  <canvas id="pic-view" role="img" aria-label="The wish as a picture, with the cross at night above it"></canvas>
+  <p class="soft">First names are in this picture. Share it only where they would be happy for it to be seen.</p>
+  <button type="button" class="cta" id="pic-share" autofocus>Share the picture</button>
+  <button type="button" class="pill wide" id="pic-save">Save to my phone</button>
+  <form method="dialog"><button class="round shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+</dialog>
+
+<div id="spot" aria-hidden="true"></div>
+<div id="tour" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text">
+  <p id="tour-n"></p><h2 id="tour-title" tabindex="-1"></h2><p id="tour-text"></p>
+  <div><button type="button" id="tour-skip" class="pill">Skip</button><button type="button" id="tour-next" class="pill">Next</button></div>
+</div>
+
+<script src="../vendor/gsap.min.js" defer></script>
+<script src="../vendor/three.min.js" async id="three-js"></script>
+<script src="js/config.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/names.js" defer></script>
+<script src="js/paper.js" defer></script>
+<script src="js/opening.js" defer></script>
+<script src="js/scene.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="js/touch.js" defer></script>
+<script src="js/wishes.js" defer></script>
+<script src="js/ink.js" defer></script>
+<script src="js/goals.js" defer></script>
+<script src="js/card.js" defer></script>
+<script src="js/lanterns.js" defer></script>
+<script src="js/install.js" defer></script>
+<script src="js/tour.js" defer></script>
+</body>
+</html>

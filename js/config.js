@@ -1,8 +1,11 @@
-/* The web app address of the script in the Google Sheet (see google-sheet/Code.gs).
-   It is public by design: it can only read wishes, add one, and delete one with its secret key.
-   While it is empty, the form says wishes are not open yet. */
-window.TYG = {
-  sheetUrl: 'https://script.google.com/macros/s/AKfycbwi0Wo1Nvp1Sg9xsDXFXiUvVYteoWYaRe0WsBIs8Ab9lJmKAyitv4Oz-rYlbpujI2SX/exec',
-  /* What people read when they find the golden bauble. Change the words between the quotes. */
-  goldenMessage: 'You found it! Whatever this year has held, you are loved and you belong here. Merry Christmas from all of us at TYG.',
+/* The words of the TYG page, and its tab in the sheet. The sheet's address is in shared/js/sheet.js. */
+window.SITE = {
+  /* Messages left between occasions go to their own tab in the sheet: friends-2027 is kept in "Friends 2027". */
+  event: 'friends-2027',
+  /* What the site calls a wish here: one of them, many of them, and the one in "I left you ..." */
+  words: { one: 'message', many: 'messages', mine: 'a message' },
+  /* The top and bottom line of a picture people share, and the start of its file name */
+  title: 'The Youth Gathering', closing: 'With love from all of us at TYG', file: 'tyg',
+  /* What people read when they find the golden lantern. Change the words between the quotes. */
+  goldenMessage: 'You found it! You are loved and you belong here, on every day of the year.',
 };

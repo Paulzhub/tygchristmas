@@ -1,4 +1,4 @@
-/* The shared goals, the countdown to Christmas, the snowstorm and the golden bauble. */
+/* The shared goals that were reached, the snowstorm and the golden bauble. */
 {
 const $ = id => document.getElementById(id), body = document.body;
 const { hooks, D, reduced } = App;
@@ -45,7 +45,7 @@ $('goal-list').append(...GOALS.map(g => {
   const li = document.createElement('li'), n = document.createElement('b'), t = document.createElement('span'), s = document.createElement('small');
   n.textContent = g.at; t.textContent = g.name; li.append(n, t, s); return li;
 }));
-let wanted = 0, seen = store.get('tyg-goal');
+let wanted = 0, seen = store.get('tyg-christmas-2026-goal');
 function count(n, sure) {
   const l = level(n), next = GOALS[l], left = next && next.at - n;
   $('goal-n').textContent = next ? `${n} of ${next.at} wishes` : `${many(n)} together`;
@@ -56,11 +56,9 @@ function count(n, sure) {
     li.className = i < l ? 'done' : i === l ? 'next' : '';
     li.children[2].textContent = i < l ? 'Reached' : i === l ? `${many(left)} to go` : '';
   });
+  wanted = l;
   if (!sure) return;                                   // an old list kept on the phone never sets off a celebration
-  const was = seen === null ? l : Math.min(+seen, GOALS.length);
-  if (l > was) queue.push(() => celebrate(level(App.count)));
-  if (l !== +seen || seen === null) { seen = l; store.set('tyg-goal', l); }
-  wanted = l > was ? wanted || was : queue.length ? wanted : l;
+  if (l !== +seen || seen === null) { seen = l; store.set('tyg-christmas-2026-goal', l); }
 }
 function celebrate(l) {
   wanted = l; if (!l) return;
@@ -82,37 +80,9 @@ $('goal-invite').onclick = async () => {
   } catch (e) { if (e.name !== 'AbortError') $('goal-invite').textContent = 'Copy the link from the address bar'; }
 };
 
-/* ---------- the countdown, by the clock on the phone ---------- */
-const pad = n => String(n).padStart(2, '0');
-let before = null;                                     // whether Christmas had not yet come at the last tick
-function tick() {
-  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), box = $('until');
-  const left = Math.ceil((new Date(y, 11, 25) - now) / 1000), here = m === 11 && d >= 25 || m === 0 && d <= 6;
-  box.hidden = !(m === 11 || here);
-  if (here) box.textContent = m === 11 && d === 25 ? 'It’s Christmas Day!' : 'Merry Christmas, TYG';
-  else if (m === 11) {
-    const days = Math.floor(left / 86400), t = `${pad(Math.floor(left / 3600) % 24)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
-    box.textContent = `Christmas in ${days ? `${days} ${days === 1 ? 'day' : 'days'} ` : ''}${t}`;
-  }
-  const xmas = m === 11 && d === 25;
-  if (xmas && (before || store.get('tyg-midnight') !== String(y)) && !queue.midnight) { queue.midnight = true; queue.unshift(() => midnight(y)); }
-  before = !here && m === 11;
-  if (App.scene && App.ready && here && !queue.midnight && !goldOn) { goldOn = true; to(App.scene.U.uGold, 1, 4); }
-}
+/* ---------- Christmas has come, so the snow stays gold ---------- */
 let goldOn = false;
-function midnight(y) {
-  store.set('tyg-midnight', y); queue.midnight = false; before = false; goldOn = true;
-  const s = App.scene;
-  App.fanfare(); setTimeout(App.fanfare, 1100);
-  App.cheer('Merry Christmas, TYG!', 'It’s Christmas Day', 7000);
-  if (!s) return;
-  flash(1.4); to(s.U.uGold, 1, 3);
-  if (!reduced()) {
-    const [x, y0] = s.starAt; s.firework(x, y0, 3, 3); s.firework(x, y0, 2.1, 0);
-    gsap.fromTo(s.U.uStar, { value: 1.8 }, { value: lit > 0 ? 1 : 0, duration: 7, ease: 'power1.in' });
-    gsap.delayedCall(.9, () => volley(9, .6));
-  }
-}
+function tick() { if (App.scene && App.ready && !goldOn) { goldOn = true; to(App.scene.U.uGold, 1, 4); } }
 
 /* ---------- snowstorm: the snowflake button waits for one shake of the phone ---------- */
 /* '' is off, 'waiting' is ready for a shake, 'blowing' is the storm itself. The button stays lit until it is off again. */
@@ -158,7 +128,7 @@ hooks.open.push(stopWaiting); hooks.mode.push(m => { if (m) stopWaiting(); });
 /* ---------- the golden bauble ---------- */
 hooks.secret.push(() => {
   App.fanfare(); flash(1);
-  $('gold-text').textContent = window.TYG.goldenMessage;
+  $('gold-text').textContent = window.SITE.goldenMessage;
   setTimeout(() => { if (!document.querySelector('dialog[open]')) $('gold').showModal(); }, reduced() ? 0 : 900);
 });
 

@@ -66,7 +66,7 @@ The tests use made-up wishes and never reach the real Google Sheet.
 The preview an app like WhatsApp shows for the site's address follows the occasion that is on. A small job on GitHub (`.github/workflows/preview.yml`) runs `tools/preview.js` just after midnight in India and after every change to `main`, and copies the title, words and picture (`og:` lines) from the occasion's `index.html` into the home page's. So each occasion has its own `og:` lines, and its picture is `share.jpg` in its folder.
 
 - `main` must be the repository's default branch, or the nightly run does not happen.
-- GitHub stops nightly runs after 60 days without any change to the repository. Turn it on again under **Actions > Link preview**.
+- GitHub stops nightly runs after 60 days without any change to the repository, so every run also turns itself on again. If it ever stops, turn it on under **Actions > Link preview**.
 - Previews already sent in a chat don't change, and apps may keep an old one for a while.
 
 ### The app icon and loading screen

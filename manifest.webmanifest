@@ -6,11 +6,11 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#030e08",
-  "theme_color": "#030e08",
+  "background_color": "#14060d",
+  "theme_color": "#14060d",
   "icons": [
-    { "src": "icons/evergreen-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/evergreen-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/evergreen-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/new-year-red-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/new-year-red-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/new-year-red-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

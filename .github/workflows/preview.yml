@@ -13,6 +13,7 @@ on:
 permissions:
   contents: write
   pages: write
+  actions: write
 concurrency:
   group: preview
 jobs:
@@ -35,3 +36,9 @@ jobs:
           git push origin main
           # a push made by a workflow does not start a Pages build by itself
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      # GitHub turns nightly runs off after 60 days without a change to the repository. Turning this one on again starts the 60 days afresh.
+      - name: Stay on through quiet months
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/preview.yml/enable"

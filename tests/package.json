@@ -1,0 +1,7 @@
+{
+  "name": "tygchristmas-tests",
+  "private": true,
+  "description": "Only for the tests. The site itself needs no packages and no build.",
+  "scripts": { "test": "node files.js && node sheet.js && node site.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

@@ -17,5 +17,6 @@ App.install = async () => {
   box.prompt(); const r = await box.userChoice; if (r.outcome === 'accepted') b.hidden = true;
 };
 b.onclick = () => { if (!App.touring) App.install(); };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline use is off:', e.message));
+/* The offline copy waits until the site is open, so that it never slows the opening down */
+if ('serviceWorker' in navigator) { const w = setInterval(() => { if (!App.ready) return; clearInterval(w); navigator.serviceWorker.register('../sw.js').catch(e => console.warn('Offline use is off:', e.message)); }, 500); }
 }
